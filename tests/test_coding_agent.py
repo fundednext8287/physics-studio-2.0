@@ -8,6 +8,7 @@ from scripts.coding_agent import (
     parse_proposal,
     generate_proposal,
     _is_explicitly_free_chat_model,
+    _catalog_diagnostic,
     discover_free_pollinations_model,
 )
 
@@ -123,6 +124,17 @@ class CodingAgentTests(unittest.TestCase):
             "supported_endpoints": ["/v1/chat/completions"],
         }
         self.assertFalse(_is_explicitly_free_chat_model(item))
+
+    def test_catalog_diagnostic_explains_rejected_model_shape(self):
+        diagnostic = _catalog_diagnostic([{
+            "id": "example/model",
+            "pricing": {"currency": "pollen"},
+            "supported_endpoints": ["legacy-endpoint"],
+        }])
+        self.assertIn('"catalogue_entries": 1', diagnostic)
+        self.assertIn("missing explicit promptTextTokens", diagnostic)
+        self.assertIn("pricing_keys", diagnostic)
+        self.assertIn("Chat Completions endpoint not explicitly listed", diagnostic)
 
     def test_catalog_rejects_paid_only_even_with_zero_price(self):
         item = {
