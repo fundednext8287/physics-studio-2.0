@@ -15,6 +15,8 @@ from typing import Any
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_POLLINATIONS_MODEL = "qwen/qwen3-coder-30b-a3b-instruct"
+POLLINATIONS_CHAT_URL = "https://gen.pollinations.ai/v1/chat/completions"
 ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
 MAX_CONTEXT_CHARS = 90_000
 MAX_RETRIES = 3
@@ -138,6 +140,85 @@ def _gemini_request(api_key: str, model: str, prompt: str) -> str:
     raise AgentError("Gemini request exhausted retries.")
 
 
+def _pollinations_request(api_key: str, model: str, prompt: str) -> str:
+    """Call Pollinations' OpenAI-compatible chat-completions endpoint."""
+    body = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": "You are a careful senior software engineer. Follow the user's output contract exactly."},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.15,
+    }
+    request = urllib.request.Request(
+        POLLINATIONS_CHAT_URL,
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {api_key}",
+        },
+        method="POST",
+    )
+    for attempt in range(MAX_RETRIES):
+        try:
+            with urllib.request.urlopen(request, timeout=120) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            content = payload["choices"][0]["message"]["content"]
+            if isinstance(content, list):
+                content = "".join(
+                    part.get("text", "") for part in content if isinstance(part, dict)
+                )
+            if not isinstance(content, str) or not content.strip():
+                raise AgentError("Pollinations returned an empty text response.")
+            return content
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            detail = detail.replace(api_key, "[REDACTED]")
+            if exc.code in (408, 429, 500, 502, 503, 504) and attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise AgentError(f"Pollinations API HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise AgentError(f"Pollinations connection failed after retries: {exc}") from exc
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            raise AgentError(f"Unexpected Pollinations response shape: {exc}") from exc
+    raise AgentError("Pollinations request exhausted retries.")
+
+
+def generate_proposal(
+    task: str,
+    context: str,
+    *,
+    gemini_key: str,
+    pollinations_key: str,
+    gemini_model: str = DEFAULT_MODEL,
+    pollinations_model: str = DEFAULT_POLLINATIONS_MODEL,
+) -> tuple[str, str, str]:
+    """Try Gemini first, then Pollinations if Gemini is unavailable or invalid."""
+    prompt = build_prompt(task, context)
+    failures: list[str] = []
+    if gemini_key:
+        try:
+            summary, patch = parse_proposal(_gemini_request(gemini_key, gemini_model, prompt))
+            return summary, patch, "Gemini"
+        except (AgentError, json.JSONDecodeError) as exc:
+            failures.append(f"Gemini: {exc}")
+    if pollinations_key:
+        try:
+            summary, patch = parse_proposal(
+                _pollinations_request(pollinations_key, pollinations_model, prompt)
+            )
+            return summary, patch, "Pollinations"
+        except (AgentError, json.JSONDecodeError) as exc:
+            failures.append(f"Pollinations: {exc}")
+    if not gemini_key and not pollinations_key:
+        raise AgentError("Set GEMINI_API_KEY or POLLINATIONS_API_KEY in repository Actions secrets.")
+    raise AgentError("All configured AI providers failed. " + " | ".join(failures))
+
+
 def build_prompt(task: str, context: str) -> str:
     return f"""You are the senior engineer for Physics Studio 2.0.
 Implement the requested task using only the supplied repository context.
@@ -230,19 +311,26 @@ def main() -> int:
     args = parser.parse_args()
     if not args.task.strip():
         raise AgentError("Provide a non-empty --task or AGENT_TASK.")
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise AgentError("GEMINI_API_KEY is not set.")
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    pollinations_key = os.environ.get("POLLINATIONS_API_KEY", "").strip()
     repo = args.repo.resolve()
     if not (repo / ".git").exists():
         raise AgentError("Run the agent from a Git checkout.")
     if _run(["git", "status", "--porcelain"]).stdout.strip():
         raise AgentError("Working tree must be clean before the agent starts.")
     model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-    raw = _gemini_request(api_key, model, build_prompt(args.task, tracked_context(repo)))
-    summary, patch = parse_proposal(raw)
+    pollinations_model = os.environ.get("POLLINATIONS_MODEL", DEFAULT_POLLINATIONS_MODEL)
+    summary, patch, provider = generate_proposal(
+        args.task,
+        tracked_context(repo),
+        gemini_key=gemini_key,
+        pollinations_key=pollinations_key,
+        gemini_model=model,
+        pollinations_model=pollinations_model,
+    )
     if not patch.strip():
         raise AgentError(f"No patch proposed. Model summary: {summary}")
+    print(f"AI provider selected: {provider}")
     paths = apply_proposal(repo, patch)
     print("Changed files:", ", ".join(paths))
     validate(repo)
