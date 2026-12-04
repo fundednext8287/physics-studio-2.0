@@ -91,7 +91,7 @@ def tracked_context(repo: Path, task: str = "") -> str:
             content = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        block = f"\n===== {name} =====\\n{content}\\n"
+        block = f"\n===== {name} =====\n{content}\n"
         if used + len(block) > context_limit:
             continue
         chunks.append(block)
