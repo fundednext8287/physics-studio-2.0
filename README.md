@@ -4,13 +4,19 @@ A free-first Physics education production studio for Classes 8–12. The first m
 
 ## AI Coding Agent
 
-The agent is manually triggered from GitHub Actions. It reads tracked source/tests/docs, asks Gemini for a unified diff, validates the diff and allowed paths, runs fixed offline tests, and proposes a draft PR. It never merges automatically and never executes model-provided shell commands.
+The agent is manually triggered from GitHub Actions. It reads tracked source/tests/docs, asks Gemini first for a unified diff, and falls back to Pollinations if Gemini is unavailable or returns an invalid proposal. It validates the diff and allowed paths, runs fixed offline tests, and proposes a draft PR. It never merges automatically and never executes model-provided shell commands.
 
 ## Setup
 
-1. Add a repository Actions secret named `GEMINI_API_KEY`.
+1. Add repository Actions secrets named `GEMINI_API_KEY` and `POLLINATIONS_API_KEY`. Either provider can run independently; Gemini is tried first.
 2. In Settings → Actions → General, allow read/write workflow permissions and Actions to create pull requests if that option is shown.
 3. Open Actions → AI Coding Agent → Run workflow and provide a specific task.
 4. Review the draft PR and CI results; merge manually only after review.
 
 Python 3.11+ is required. The core agent uses only the Python standard library.
+
+
+Pollinations uses its OpenAI-compatible API at `https://gen.pollinations.ai/v1/chat/completions`.
+The default fallback model is `qwen/qwen3-coder-30b-a3b-instruct`; override it with
+the `POLLINATIONS_MODEL` workflow environment setting. Check your Pollinations key budget
+and model pricing before running: fallback generation may consume account balance.
