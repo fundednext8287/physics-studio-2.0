@@ -50,12 +50,16 @@ jobs:
           GEMINI_FALLBACK_MODELS: gemini-3.8-flash
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           POLLINATIONS_MODEL: ${{ vars.POLLINATIONS_MODEL }}
+          SCRIPT_CLASS: ${{ inputs.class_level }}
+          SCRIPT_TOPIC: ${{ inputs.topic }}
+          SCRIPT_FORMAT: ${{ inputs.format }}
+          SCRIPT_PROVIDER: ${{ inputs.provider }}
         run: >-
           python -m scripts.physics_script_generator
-          --class-level "${{ inputs.class_level }}"
-          --topic "${{ inputs.topic }}"
-          --format "${{ inputs.format }}"
-          --provider "${{ inputs.provider }}"
+          --class-level "$SCRIPT_CLASS"
+          --topic "$SCRIPT_TOPIC"
+          --format "$SCRIPT_FORMAT"
+          --provider "$SCRIPT_PROVIDER"
           --output-dir generated_scripts
       - name: Upload generated script
         uses: actions/upload-artifact@v4
