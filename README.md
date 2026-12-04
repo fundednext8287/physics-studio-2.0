@@ -20,3 +20,11 @@ Pollinations uses its OpenAI-compatible API at `https://gen.pollinations.ai/v1/c
 The default fallback model is `qwen/qwen3-coder-30b-a3b-instruct`; override it with
 the `POLLINATIONS_MODEL` workflow environment setting. Check your Pollinations key budget
 and model pricing before running: fallback generation may consume account balance.
+
+## Kinematics core
+
+A tested one-dimensional kinematics library is available in `src/kinematics.py`.
+It includes displacement, average velocity/acceleration, and constant-acceleration
+equations for velocity, displacement, and speed. See [the Kinematics guide](docs/KINEMATICS.md)
+for SI units, sign conventions, examples, validation rules, and limitations.
+Run its tests together with the full suite using `python -m unittest discover -s tests -v`.
