@@ -78,6 +78,25 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual(summary, "Pollinations only")
         pollinations.assert_called_once()
 
+    @patch("scripts.coding_agent._pollinations_request")
+    @patch("scripts.coding_agent._gemini_request")
+    def test_explicit_pollinations_selection_skips_gemini(self, gemini, pollinations):
+        pollinations.return_value = '{"summary":"Direct Pollinations","patch":"diff"}'
+        summary, patch_text, provider = generate_proposal(
+            "task", "context", gemini_key="g-key", pollinations_key="p-key",
+            provider_mode="pollinations",
+        )
+        self.assertEqual(provider, "Pollinations")
+        gemini.assert_not_called()
+        pollinations.assert_called_once()
+
+    def test_rejects_unknown_provider_selection(self):
+        with self.assertRaises(AgentError):
+            generate_proposal(
+                "task", "context", gemini_key="g-key", pollinations_key="p-key",
+                provider_mode="unknown",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
