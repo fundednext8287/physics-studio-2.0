@@ -48,6 +48,21 @@ class ScriptGeneratorTests(unittest.TestCase):
         self.assertIn("change in position", prompt)
         self.assertIn("300 seconds", prompt)
 
+    def test_one_dimensional_prompt_requires_straight_path_visuals(self):
+        prompt = build_script_prompt("Class 11", "Motion in a Straight Line", "short")
+        self.assertIn("one straight axis", prompt)
+        self.assertIn("never depict a curved", prompt)
+
+    def test_curved_path_is_rejected_for_straight_line_motion(self):
+        data = sample_script()
+        data["scenes"][1]["visual_plan"]["action"] = (
+            "A curved path is highlighted as the student moves between marked positions."
+        )
+        with self.assertRaisesRegex(AgentError, "one-dimensional motion"):
+            validate_script(
+                data, grade="Class 9", topic="Motion in a Straight Line", video_format="short"
+            )
+
     def test_valid_script_is_accepted(self):
         data = sample_script()
         result = validate_script(data, grade="Class 9", topic="Motion", video_format="short")

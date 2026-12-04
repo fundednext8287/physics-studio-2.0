@@ -37,7 +37,7 @@ LANGUAGE AND STYLE:
 - Narration must be natural Hinglish in Latin script. Keep scientific terms, symbols and standard terminology in English.
 - Friendly, energetic, interactive storytelling; explain as if speaking directly to a student.
 - Start with a strong curiosity hook, use a relatable everyday example, explain the concept clearly, and finish with an exam takeaway.
-- Physics accuracy rules: distance is total path length and is non-negative (it may be zero); never call it "always positive". Displacement is the vector change in position from initial to final position. Its magnitude is the straight-line separation of those positions, not the path travelled. State that |displacement| <= distance. For one-dimensional motion, explain the sign convention before interpreting positive/negative displacement.
+- Physics accuracy rules: distance is total path length and is non-negative (it may be zero); never call it "always positive". Displacement is the vector change in position from initial to final position. Its magnitude is the straight-line separation of those positions, not the path travelled. State that |displacement| <= distance. For one-dimensional or straight-line motion topics, every motion path and diagram must stay on one straight axis; never depict a curved, circular, or two-dimensional path. Explain the sign convention before interpreting positive/negative displacement.
 - Use formulas with unambiguous symbols. For motion along a line, total distance is the sum of absolute changes between successive positions; displacement is x_final - x_initial. Define every symbol and SI unit.
 - Include accurate formulae, define every symbol, and state SI units wherever relevant.
 - Never invent experiment results, statistics, textbook quotations, or unsupported facts. Do not present a heuristic as a universal law.
@@ -133,6 +133,20 @@ def validate_script(data: Any, *, grade: str, topic: str, video_format: str) -> 
             )
         if len(visual_plan["action"].split()) < 5:
             raise AgentError(f"Scene {index} visual action is too vague; describe an observable action.")
+        one_dimensional_topic = bool(re.search(
+            r"\b(one[- ]dimensional|straight[- ]line|motion in a straight line)\b",
+            topic, re.IGNORECASE,
+        ))
+        if one_dimensional_topic:
+            visual_text = " ".join(str(visual_plan[field]) for field in visual_fields)
+            if re.search(
+                r"\b(curved|circular|two[- ]dimensional|2d)\s+(path|route|trajectory|motion)\b",
+                visual_text, re.IGNORECASE,
+            ):
+                raise AgentError(
+                    f"Scene {index} visual plan conflicts with one-dimensional motion; "
+                    "use a straight path on a single axis."
+                )
         if not isinstance(scene["on_screen_text"], list) or not all(
             isinstance(item, str) for item in scene["on_screen_text"]
         ):
