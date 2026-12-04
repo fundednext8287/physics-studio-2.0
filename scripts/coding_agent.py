@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_POLLINATIONS_MODEL = "qwen/qwen3-coder-30b-a3b-instruct"
 POLLINATIONS_CHAT_URL = "https://gen.pollinations.ai/v1/chat/completions"
 ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
@@ -69,7 +69,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
         text = re.sub(r"\s*```$", "", text)
     start = text.find("{")
     if start < 0:
-        raise AgentError("Gemini response did not contain a JSON object.")
+        raise AgentError("AI provider response did not contain a JSON object.")
     text = text[start:]
     try:
         value = json.loads(text)
@@ -93,7 +93,7 @@ def extract_json_object(raw: str) -> dict[str, Any]:
                 in_string = True
         value = json.loads("".join(repaired))
     if not isinstance(value, dict):
-        raise AgentError("Gemini response must be a JSON object.")
+        raise AgentError("AI provider response must be a JSON object.")
     return value
 
 
@@ -101,9 +101,9 @@ def parse_proposal(raw: str) -> tuple[str, str]:
     data = extract_json_object(raw)
     summary, patch = data.get("summary"), data.get("patch")
     if not isinstance(summary, str) or not summary.strip():
-        raise AgentError("Gemini proposal is missing a non-empty summary.")
+        raise AgentError("AI proposal is missing a non-empty summary.")
     if not isinstance(patch, str) or not patch.strip():
-        raise AgentError("Gemini proposal is missing a non-empty patch string.")
+        raise AgentError("AI proposal is missing a non-empty patch string.")
     if "```" in patch:
         raise AgentError("Patch must not contain Markdown fences.")
     return summary.strip(), patch
@@ -149,6 +149,7 @@ def _pollinations_request(api_key: str, model: str, prompt: str) -> str:
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.15,
+        "response_format": {"type": "json_object"},
     }
     request = urllib.request.Request(
         POLLINATIONS_CHAT_URL,
