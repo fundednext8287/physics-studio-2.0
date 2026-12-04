@@ -6,7 +6,7 @@ Manual workflow dispatch → clean checkout → Gemini proposal → Pollinations
 ## Safety boundaries
 - Gemini is primary; Pollinations is fallback. The provider returns a patch; model-suggested shell commands are never executed.
 - Provider keys are read only from GitHub Actions secrets and are not written into repository files or logs.
-- Pollinations model discovery reads the public text-model catalogue before generation and accepts only models with explicit zero prompt/completion text-token prices and Chat Completions support. An optional configured model must pass the same checks.
+- Pollinations model discovery reads the public text-model catalogue before generation and accepts only models with explicit zero prompt/completion text-token prices and Chat Completions support. It checks price fields both at the model root and inside a nested `pricing` object to handle catalogue response variants. An optional configured model must pass the same checks.
 - If no qualifying model is listed, the agent stops before sending a generation request; it never silently falls back to a paid Pollinations model.
 - The manual workflow lets the operator choose auto (Gemini then Pollinations), Gemini only, or Pollinations only.
 - Changes are restricted to src/, tests/, and docs/.
