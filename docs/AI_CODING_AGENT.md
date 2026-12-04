@@ -16,6 +16,10 @@ Manual workflow dispatch → clean checkout → Gemini proposal → Pollinations
 - Pull requests remain drafts. The agent never merges.
 - The task is passed through an environment variable, not interpolated into shell source.
 
+## Pollinations discovery diagnostics
+
+If no eligible free model is found, the agent stops before generation and reports a compact diagnostic containing the catalogue entry count, rejection reasons, and a small sample of public model metadata keys/endpoints. This is intended to distinguish missing price declarations from endpoint-schema changes without weakening the free-only selection rule or exposing API keys.
+
 ## Current limitations
 - Reads tracked source, tests and docs up to a 90,000-character context budget.
 - Assumes the default branch is main.

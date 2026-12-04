@@ -162,13 +162,12 @@ def _zero_price(value: Any) -> bool:
         return False
 
 
-def _is_explicitly_free_chat_model(item: dict[str, Any]) -> bool:
-    """Require explicit zero input/output text prices and Chat Completions support."""
+def _free_model_rejection_reasons(item: dict[str, Any]) -> list[str]:
+    """Explain why a public catalogue entry is not safe to select as free chat."""
+    reasons: list[str] = []
     if item.get("paid_only") is True or item.get("paidOnly") is True:
-        return False
-    # Pollinations catalogue versions expose token rates either directly on
-    # each model or inside a nested "pricing" object. Inspect both: choosing
-    # only the nested object silently rejects valid top-level zero-price data.
+        reasons.append("marked paid-only")
+
     nested_pricing = item.get("pricing")
     sources = [item]
     if isinstance(nested_pricing, dict):
@@ -176,21 +175,60 @@ def _is_explicitly_free_chat_model(item: dict[str, Any]) -> bool:
 
     for required_field in REQUIRED_FREE_PRICE_FIELDS:
         declared = [source[required_field] for source in sources if required_field in source]
-        if not declared or not all(_zero_price(value) for value in declared):
-            return False
+        if not declared:
+            reasons.append(f"missing explicit {required_field}")
+        elif not all(_zero_price(value) for value in declared):
+            reasons.append(f"{required_field} is non-zero or invalid")
+        elif len(declared) > 1 and len({str(value) for value in declared}) > 1:
+            reasons.append(f"conflicting {required_field} declarations")
 
-    # Any additional declared text-token price must also be zero, regardless
-    # of whether it appears at the model root or inside "pricing".
     for source in sources:
         for field, value in source.items():
             normalized = str(field).lower()
             if "text" in normalized and ("token" in normalized or "price" in normalized):
                 if not _zero_price(value):
-                    return False
+                    reason = f"additional text-token price {field} is non-zero or invalid"
+                    if reason not in reasons:
+                        reasons.append(reason)
+
     endpoints = item.get("supported_endpoints")
     if not isinstance(endpoints, list) or "/v1/chat/completions" not in endpoints:
-        return False
-    return bool(item.get("id") or item.get("name"))
+        reasons.append("Chat Completions endpoint not explicitly listed")
+    if not (item.get("id") or item.get("name")):
+        reasons.append("missing model id/name")
+    return reasons
+
+
+def _is_explicitly_free_chat_model(item: dict[str, Any]) -> bool:
+    """Require explicit zero input/output text prices and Chat Completions support."""
+    return not _free_model_rejection_reasons(item)
+
+
+def _catalog_diagnostic(models: list[dict[str, Any]]) -> str:
+    """Summarize public catalogue shape and rejection causes without exposing secrets."""
+    from collections import Counter
+
+    counts: Counter[str] = Counter()
+    samples: list[dict[str, Any]] = []
+    for item in models:
+        reasons = _free_model_rejection_reasons(item)
+        if reasons:
+            counts.update(reasons)
+            if len(samples) < 5:
+                pricing = item.get("pricing")
+                samples.append({
+                    "model": item.get("id") or item.get("name") or "<unnamed>",
+                    "root_keys": sorted(str(key) for key in item.keys())[:40],
+                    "pricing_keys": sorted(str(key) for key in pricing.keys())[:40]
+                    if isinstance(pricing, dict) else [],
+                    "supported_endpoints": item.get("supported_endpoints"),
+                    "reasons": reasons,
+                })
+    return json.dumps({
+        "catalogue_entries": len(models),
+        "rejection_counts": dict(counts),
+        "rejected_samples": samples,
+    }, ensure_ascii=True, sort_keys=True)
 
 
 def discover_free_pollinations_model(
@@ -214,7 +252,8 @@ def discover_free_pollinations_model(
     except json.JSONDecodeError as exc:
         raise AgentError("Pollinations model catalogue returned invalid JSON.") from exc
 
-    models = [item for item in _catalog_models(payload) if _is_explicitly_free_chat_model(item)]
+    catalogue = _catalog_models(payload)
+    models = [item for item in catalogue if _is_explicitly_free_chat_model(item)]
     if preferred_model:
         for item in models:
             identifiers = {item.get("id"), item.get("name")}
@@ -228,9 +267,11 @@ def discover_free_pollinations_model(
             "with explicit zero text-token pricing and Chat Completions support."
         )
     if not models:
+        diagnostic = _catalog_diagnostic(catalogue)
         raise AgentError(
             "No Pollinations text model is currently listed with explicit zero input/output "
-            "text-token pricing and Chat Completions support. No generation request was sent."
+            "text-token pricing and Chat Completions support. No generation request was sent. "
+            "Catalogue diagnostic: " + diagnostic
         )
     return str(models[0].get("id") or models[0].get("name"))
 
