@@ -1,4 +1,5 @@
 import io
+import json
 import unittest
 import urllib.error
 from unittest.mock import patch
