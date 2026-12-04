@@ -1,0 +1,259 @@
+"""Guardrailed Gemini coding agent: propose diff, validate, and open a draft PR."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any
+
+API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+DEFAULT_MODEL = "gemini-2.5-flash"
+ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
+MAX_CONTEXT_CHARS = 90_000
+MAX_RETRIES = 3
+
+
+class AgentError(RuntimeError):
+    """Expected, user-actionable agent failure."""
+
+
+def _run(command: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    result = subprocess.run(command, text=True, capture_output=True, check=False)
+    if check and result.returncode:
+        raise AgentError(
+            f"Command failed ({result.returncode}): {' '.join(command)}\n"
+            f"{result.stdout[-4000:]}\n{result.stderr[-4000:]}"
+        )
+    return result
+
+
+def tracked_context(repo: Path) -> str:
+    tracked = _run(["git", "ls-files"], check=True).stdout.splitlines()
+    selected = [
+        name for name in tracked
+        if name.startswith(ALLOWED_PREFIXES)
+        and not name.endswith((".png", ".jpg", ".jpeg", ".mp4", ".pdf", ".zip"))
+    ]
+    chunks: list[str] = []
+    used = 0
+    for name in selected:
+        path = repo / name
+        if not path.is_file():
+            continue
+        try:
+            content = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        block = f"\n===== {name} =====\n{content}\n"
+        if used + len(block) > MAX_CONTEXT_CHARS:
+            break
+        chunks.append(block)
+        used += len(block)
+    return "".join(chunks)
+
+
+def extract_json_object(raw: str) -> dict[str, Any]:
+    """Parse a JSON object, tolerating fences and literal controls inside strings."""
+    text = raw.lstrip("\ufeff").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text, flags=re.I)
+        text = re.sub(r"\s*```$", "", text)
+    start = text.find("{")
+    if start < 0:
+        raise AgentError("Gemini response did not contain a JSON object.")
+    text = text[start:]
+    try:
+        value = json.loads(text)
+    except json.JSONDecodeError:
+        repaired: list[str] = []
+        in_string = escaped = False
+        for char in text:
+            code = ord(char)
+            if in_string and not escaped and code < 0x20:
+                repaired.append("\\n" if char == "\n" else "\\r" if char == "\r" else "\\t" if char == "\t" else f"\\u{code:04x}")
+                continue
+            repaired.append(char)
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+            elif char == '"':
+                in_string = True
+        value = json.loads("".join(repaired))
+    if not isinstance(value, dict):
+        raise AgentError("Gemini response must be a JSON object.")
+    return value
+
+
+def parse_proposal(raw: str) -> tuple[str, str]:
+    data = extract_json_object(raw)
+    summary, patch = data.get("summary"), data.get("patch")
+    if not isinstance(summary, str) or not summary.strip():
+        raise AgentError("Gemini proposal is missing a non-empty summary.")
+    if not isinstance(patch, str):
+        raise AgentError("Gemini proposal is missing a patch string.")
+    if "```" in patch:
+        raise AgentError("Patch must not contain Markdown fences.")
+    return summary.strip(), patch
+
+
+def _gemini_request(api_key: str, model: str, prompt: str) -> str:
+    url = API_URL.format(model=model) + f"?key={api_key}"
+    body = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
+    }
+    request = urllib.request.Request(
+        url, data=json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json"}, method="POST",
+    )
+    for attempt in range(MAX_RETRIES):
+        try:
+            with urllib.request.urlopen(request, timeout=90) as response:
+                payload = json.loads(response.read().decode("utf-8"))
+            return payload["candidates"][0]["content"]["parts"][0]["text"]
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1500]
+            if exc.code in (429, 500, 502, 503, 504) and attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise AgentError(f"Gemini API HTTP {exc.code}: {detail}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt < MAX_RETRIES - 1:
+                time.sleep(2 ** attempt)
+                continue
+            raise AgentError(f"Gemini connection failed after retries: {exc}") from exc
+        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+            raise AgentError(f"Unexpected Gemini response shape: {exc}") from exc
+    raise AgentError("Gemini request exhausted retries.")
+
+
+def build_prompt(task: str, context: str) -> str:
+    return f"""You are the senior engineer for Physics Studio 2.0.
+Implement the requested task using only the supplied repository context.
+
+TASK:
+{task}
+
+REPOSITORY CONTEXT:
+{context}
+
+Return exactly one JSON object with string keys "summary" and "patch".
+"patch" must be a valid unified diff accepted by git apply.
+Do not return Markdown fences, shell commands, or prose outside JSON.
+Only create or modify files under src/, tests/, or docs/.
+Do not modify CI/workflow files, credentials, secrets, environment files, or repository settings.
+Do not introduce paid dependencies or require network access for unit tests.
+Preserve public interfaces unless the task explicitly requests a change.
+Add/update tests for behavior changes. Never claim tests passed.
+If the task cannot safely be completed, return a concise summary and an empty patch.
+"""
+
+
+def _safe_repo_path(name: str) -> bool:
+    normalized = name.replace("\\", "/")
+    parts = normalized.split("/")
+    return (
+        normalized.startswith(ALLOWED_PREFIXES)
+        and all(part not in ("", ".", "..") for part in parts)
+        and not normalized.startswith("/")
+    )
+
+
+def changed_paths(repo: Path) -> list[str]:
+    diff = _run(["git", "diff", "--name-only"]).stdout
+    untracked = _run(["git", "ls-files", "--others", "--exclude-standard"]).stdout
+    return sorted(set(diff.splitlines() + untracked.splitlines()))
+
+
+def enforce_path_policy(paths: list[str]) -> None:
+    if not paths:
+        raise AgentError("The proposed patch made no file changes.")
+    forbidden = [path for path in paths if not _safe_repo_path(path)]
+    if forbidden:
+        raise AgentError("Rejected changes outside the safe path allowlist: " + ", ".join(forbidden))
+
+
+def apply_proposal(repo: Path, patch: str) -> list[str]:
+    patch_file = repo / ".agent-proposal.patch"
+    patch_file.write_text(patch, encoding="utf-8")
+    try:
+        _run(["git", "apply", "--check", str(patch_file)])
+        _run(["git", "apply", str(patch_file)])
+    finally:
+        patch_file.unlink(missing_ok=True)
+    paths = changed_paths(repo)
+    enforce_path_policy(paths)
+    return paths
+
+
+def validate(repo: Path) -> None:
+    _run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
+    _run([sys.executable, "-m", "compileall", "-q", "scripts", "src", "tests"])
+
+
+def create_draft_pr(repo: Path, summary: str, task: str, run_id: str) -> str:
+    branch = f"ai-agent/task-{run_id}"
+    _run(["git", "config", "user.name", "github-actions[bot]"])
+    _run(["git", "config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com"])
+    _run(["git", "checkout", "-b", branch])
+    _run(["git", "add", "--", *changed_paths(repo)])
+    _run(["git", "commit", "-m", f"agent: {summary[:65]}"])
+    _run(["git", "push", "--set-upstream", "origin", branch])
+    body = (
+        "## AI Coding Agent proposal\n\n"
+        f"**Task:** {task}\n\n**Summary:** {summary}\n\n"
+        "### Automated validation\n- Python unit tests\n- Python compile check\n\n"
+        "Review the diff and CI results. This PR was not merged automatically."
+    )
+    result = _run([
+        "gh", "pr", "create", "--draft", "--title", f"AI Agent: {summary[:70]}",
+        "--body", body, "--head", branch, "--base", "main",
+    ])
+    return result.stdout.strip()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--task", default=os.environ.get("AGENT_TASK", ""))
+    parser.add_argument("--repo", type=Path, default=Path.cwd())
+    args = parser.parse_args()
+    if not args.task.strip():
+        raise AgentError("Provide a non-empty --task or AGENT_TASK.")
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise AgentError("GEMINI_API_KEY is not set.")
+    repo = args.repo.resolve()
+    if not (repo / ".git").exists():
+        raise AgentError("Run the agent from a Git checkout.")
+    if _run(["git", "status", "--porcelain"]).stdout.strip():
+        raise AgentError("Working tree must be clean before the agent starts.")
+    model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    raw = _gemini_request(api_key, model, build_prompt(args.task, tracked_context(repo)))
+    summary, patch = parse_proposal(raw)
+    if not patch.strip():
+        raise AgentError(f"No patch proposed. Model summary: {summary}")
+    paths = apply_proposal(repo, patch)
+    print("Changed files:", ", ".join(paths))
+    validate(repo)
+    run_id = os.environ.get("GITHUB_RUN_ID", str(int(time.time())))
+    print("Draft PR created:", create_draft_pr(repo, summary, args.task, run_id))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main())
+    except AgentError as exc:
+        print(f"AGENT ERROR: {exc}", file=sys.stderr)
+        raise SystemExit(1)
