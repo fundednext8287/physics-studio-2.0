@@ -28,3 +28,9 @@ Use `--format long` for a 300-second script. Use `--provider gemini`, `pollinati
 The generator validates required fields, class/format consistency, positive scene durations, exact total duration, scene narration and visual directions, and a broad voiceover word-count range. It returns a readable Markdown script with learning objectives, formulas and units, voiceover, visual direction, on-screen text, and an exam takeaway.
 
 AI-generated educational content still needs a subject-matter review before recording. The generator does not independently prove every physics statement correct.
+
+## Accuracy and visual direction
+
+Prompts now explicitly distinguish non-negative distance from positive distance, define displacement as vector change in position, and require the magnitude relation |displacement| <= distance. For one-dimensional motion, the sign convention must be stated before interpreting signs. These are prompt-level safeguards, not an automated proof checker; review generated physics content before recording.
+
+Every scene must provide a structured visual plan: subjects, observable action, camera framing, physics overlay, and transition to the next scene. The validator rejects missing fields and very short/vague action descriptions. This improves production specificity but does not guarantee animation quality or physical correctness.
