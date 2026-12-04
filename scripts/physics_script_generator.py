@@ -133,6 +133,20 @@ def validate_script(data: Any, *, grade: str, topic: str, video_format: str) -> 
             )
         if len(visual_plan["action"].split()) < 5:
             raise AgentError(f"Scene {index} visual action is too vague; describe an observable action.")
+        one_dimensional_topic = bool(re.search(
+            r"\\b(one[- ]dimensional|straight[- ]line|motion in a straight line)\\b",
+            topic, re.IGNORECASE,
+        ))
+        if one_dimensional_topic:
+            visual_text = " ".join(str(visual_plan[field]) for field in visual_fields)
+            if re.search(
+                r"\\b(curved|circular|two[- ]dimensional|2d)\\s+(path|route|trajectory|motion)\\b",
+                visual_text, re.IGNORECASE,
+            ):
+                raise AgentError(
+                    f"Scene {index} visual plan conflicts with one-dimensional motion; "
+                    "use a straight path on a single axis."
+                )
         if not isinstance(scene["on_screen_text"], list) or not all(
             isinstance(item, str) for item in scene["on_screen_text"]
         ):
