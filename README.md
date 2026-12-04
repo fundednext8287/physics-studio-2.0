@@ -35,3 +35,12 @@ Run its tests together with the full suite using `python -m unittest discover -s
 A mobile-friendly, self-contained learning page is in `docs/index.html`. It includes concept explanations, a constant-acceleration motion simulator, a velocity calculator, and a short concept quiz. It has no external JavaScript or CSS dependencies.
 
 To publish it with GitHub Pages, open **Settings → Pages**, choose **Deploy from a branch**, select **main** and the **/docs** folder, then save. The lesson will be served at the repository's GitHub Pages URL once GitHub finishes deployment. The source page can also be opened locally in a browser.
+
+
+## Stickman Video Director integration
+
+The official `directing-stickman-videos` skill is pinned under `.agents/skills/directing-stickman-videos/upstream`. The AI Coding Agent initializes the submodule and loads the skill, Code Engine contract, runtime guide, B1 style guide and CLI instructions into context for video/animation tasks. Ordinary coding tasks do not require the submodule.
+
+The CI pipeline installs the pinned local renderer dependencies, checks Node/FFmpeg/fonts/canvas/sharp, runs the upstream runtime tests and verifies the B1 landscape workflow contract. These checks do not claim that a finished video has been rendered or visually approved.
+
+For local use, initialize the skill with `git submodule update --init --recursive`. The runtime requires Node.js 20+, FFmpeg/FFprobe and the locked npm dependencies. A production project still needs authored shots, narration audio, aligned captions and its required visual review/approval stages. The skill does not silently generate paid media or publish to YouTube.
