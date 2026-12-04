@@ -58,9 +58,10 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual((summary, patch_text, provider), ("Gemini change", "diff", "Gemini"))
         pollinations.assert_not_called()
 
+    @patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free")
     @patch("scripts.coding_agent._pollinations_request")
     @patch("scripts.coding_agent._gemini_request")
-    def test_falls_back_to_pollinations_when_gemini_fails(self, gemini, pollinations):
+    def test_falls_back_to_pollinations_when_gemini_fails(self, gemini, pollinations, discover):
         gemini.side_effect = AgentError("Gemini unavailable")
         pollinations.return_value = '{"summary":"Pollinations change","patch":"diff"}'
         summary, patch_text, provider = generate_proposal(
@@ -69,7 +70,7 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual((summary, patch_text, provider), ("Pollinations change", "diff", "Pollinations"))
 
     def test_pollinations_only_mode(self):
-        with patch(
+        with patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free"), patch(
             "scripts.coding_agent._pollinations_request",
             return_value='{"summary":"Pollinations only","patch":"diff"}',
         ) as pollinations:
@@ -80,9 +81,10 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual(summary, "Pollinations only")
         pollinations.assert_called_once()
 
+    @patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free")
     @patch("scripts.coding_agent._pollinations_request")
     @patch("scripts.coding_agent._gemini_request")
-    def test_explicit_pollinations_selection_skips_gemini(self, gemini, pollinations):
+    def test_explicit_pollinations_selection_skips_gemini(self, gemini, pollinations, discover):
         pollinations.return_value = '{"summary":"Direct Pollinations","patch":"diff"}'
         summary, patch_text, provider = generate_proposal(
             "task", "context", gemini_key="g-key", pollinations_key="p-key",
