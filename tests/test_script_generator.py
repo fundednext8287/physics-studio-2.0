@@ -85,7 +85,7 @@ class ScriptGeneratorTests(unittest.TestCase):
         text = render_markdown(sample_script())
         self.assertIn("**Voiceover:**", text)
         self.assertIn("**Visual plan:**", text)
-        self.assertIn("**Action:**", text)
+        self.assertIn("- Action:", text)
         self.assertIn("Exam takeaway", text)
 
     @patch("scripts.physics_script_generator._generate")
