@@ -87,12 +87,12 @@ class CodingAgentTests(unittest.TestCase):
         summary, patch = parse_proposal(raw)
         self.assertEqual(summary, "Add kinematics")
         self.assertTrue(patch.startswith("diff --git"))
-        self.assertNotIn(patch[:3], (" ```", "```"))
+        self.assertFalse(patch.startswith("```"))
 
     def test_proposal_preserves_markdown_fences_inside_diff(self):
         raw = json.dumps({
             "summary": "Document an example",
-            "patch": "diff --git a/docs/example.md b/docs/example.md\\n+\\n+\\```python\\n+print('ok')\\n+\\```",
+            "patch": "diff --git a/docs/example.md b/docs/example.md\\n+\\n+```python\\n+print('ok')\\n+```",
         })
         _, patch = parse_proposal(raw)
         self.assertIn("+\\```python", patch)
