@@ -26,9 +26,7 @@ class CodingAgentTests(unittest.TestCase):
 
     def test_empty_patch_rejected(self):
         with self.assertRaises(AgentError):
-            summary, patch = parse_proposal('{"summary":"no change","patch":""}')
-            if not patch.strip():
-                raise AgentError("empty patch")
+            parse_proposal('{"summary":"no change","patch":""}')
 
     def test_valid_proposal(self):
         summary, patch = parse_proposal('{"summary":"Add tests","patch":"diff --git a/a b/a\\n"}')
