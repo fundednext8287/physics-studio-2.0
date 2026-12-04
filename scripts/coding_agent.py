@@ -100,6 +100,22 @@ def extract_json_object(raw: str) -> dict[str, Any]:
     return value
 
 
+def normalize_patch(patch: str) -> str:
+    """Remove one optional outer Markdown diff fence without altering diff content."""
+    normalized = patch.strip()
+    if normalized.startswith("```"):
+        lines = normalized.splitlines()
+        opening = lines[0].strip() if lines else ""
+        if len(lines) < 3 or lines[-1].strip() != "```":
+            raise AgentError("Patch has an incomplete outer Markdown fence.")
+        if not re.fullmatch(r"```(?:diff|patch)?", opening, flags=re.IGNORECASE):
+            raise AgentError("Patch uses an unsupported Markdown fence label.")
+        normalized = "\n".join(lines[1:-1]).strip("\n")
+    if not normalized.strip():
+        raise AgentError("AI proposal contains an empty patch after fence removal.")
+    return normalized
+
+
 def parse_proposal(raw: str) -> tuple[str, str]:
     data = extract_json_object(raw)
     summary, patch = data.get("summary"), data.get("patch")
@@ -107,9 +123,7 @@ def parse_proposal(raw: str) -> tuple[str, str]:
         raise AgentError("AI proposal is missing a non-empty summary.")
     if not isinstance(patch, str) or not patch.strip():
         raise AgentError("AI proposal is missing a non-empty patch string.")
-    if "```" in patch:
-        raise AgentError("Patch must not contain Markdown fences.")
-    return summary.strip(), patch
+    return summary.strip(), normalize_patch(patch)
 
 
 def _gemini_request(
