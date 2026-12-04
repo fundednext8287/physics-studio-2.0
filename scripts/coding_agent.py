@@ -196,24 +196,30 @@ def generate_proposal(
     pollinations_key: str,
     gemini_model: str = DEFAULT_MODEL,
     pollinations_model: str = DEFAULT_POLLINATIONS_MODEL,
+    provider_mode: str = "auto",
 ) -> tuple[str, str, str]:
-    """Try Gemini first, then Pollinations if Gemini is unavailable or invalid."""
+    """Select a provider explicitly, or try Gemini then Pollinations in auto mode."""
+    if provider_mode not in ("auto", "gemini", "pollinations"):
+        raise AgentError("AI_PROVIDER must be auto, gemini, or pollinations.")
     prompt = build_prompt(task, context)
     failures: list[str] = []
-    if gemini_key:
+    providers = (
+        ("Gemini", gemini_key, lambda: _gemini_request(gemini_key, gemini_model, prompt)),
+        ("Pollinations", pollinations_key, lambda: _pollinations_request(pollinations_key, pollinations_model, prompt)),
+    )
+    if provider_mode == "gemini":
+        providers = providers[:1]
+    elif provider_mode == "pollinations":
+        providers = providers[1:]
+    for provider_name, key, request in providers:
+        if not key:
+            failures.append(f"{provider_name}: API key is not configured.")
+            continue
         try:
-            summary, patch = parse_proposal(_gemini_request(gemini_key, gemini_model, prompt))
-            return summary, patch, "Gemini"
+            summary, patch = parse_proposal(request())
+            return summary, patch, provider_name
         except (AgentError, json.JSONDecodeError) as exc:
-            failures.append(f"Gemini: {exc}")
-    if pollinations_key:
-        try:
-            summary, patch = parse_proposal(
-                _pollinations_request(pollinations_key, pollinations_model, prompt)
-            )
-            return summary, patch, "Pollinations"
-        except (AgentError, json.JSONDecodeError) as exc:
-            failures.append(f"Pollinations: {exc}")
+            failures.append(f"{provider_name}: {exc}")
     if not gemini_key and not pollinations_key:
         raise AgentError("Set GEMINI_API_KEY or POLLINATIONS_API_KEY in repository Actions secrets.")
     raise AgentError("All configured AI providers failed. " + " | ".join(failures))
@@ -327,6 +333,7 @@ def main() -> int:
         pollinations_key=pollinations_key,
         gemini_model=model,
         pollinations_model=pollinations_model,
+        provider_mode=os.environ.get("AI_PROVIDER", "auto").strip().lower(),
     )
     if not patch.strip():
         raise AgentError(f"No patch proposed. Model summary: {summary}")
