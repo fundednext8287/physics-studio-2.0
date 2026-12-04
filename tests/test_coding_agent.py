@@ -286,7 +286,7 @@ diff --git a/a b/a""",
                 path = repo / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
-            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\\n", stderr="")
+            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\n", stderr="")
             with patch("scripts.coding_agent._run", return_value=completed):
                 context = tracked_context(repo, task="Build a stickman Physics explainer video")
             for expected in (
@@ -302,7 +302,7 @@ diff --git a/a b/a""",
             source = repo / "src/example.py"
             source.parent.mkdir(parents=True)
             source.write_text("plain project source", encoding="utf-8")
-            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\\n", stderr="")
+            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\n", stderr="")
             with patch("scripts.coding_agent._run", return_value=completed):
                 context = tracked_context(repo, task="Fix a kinematics calculation")
             self.assertIn("plain project source", context)

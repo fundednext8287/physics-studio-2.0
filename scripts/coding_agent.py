@@ -23,7 +23,7 @@ REQUIRED_FREE_PRICE_FIELDS = ("promptTextTokens", "completionTextTokens")
 ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
 MAX_CONTEXT_CHARS = 90_000
 MAX_VIDEO_CONTEXT_CHARS = 180_000
-VIDEO_TASK_PATTERN = re.compile(r"\\b(stickman|stick figure|video|animation|storyboard|renderer|rendering)\\b", re.IGNORECASE)
+VIDEO_TASK_PATTERN = re.compile(r"\b(stickman|stick figure|video|animation|storyboard|renderer|rendering)\b", re.IGNORECASE)
 MAX_RETRIES = 3
 
 
@@ -69,7 +69,7 @@ def tracked_context(repo: Path, task: str = "") -> str:
             )
         for path, label in skill_files:
             content = path.read_text(encoding="utf-8")
-            block = f"\\n===== {label}: {path.relative_to(repo)} =====\\n{content}\\n"
+            block = f"\n===== {label}: {path.relative_to(repo)} =====\n{content}\n"
             if used + len(block) > context_limit:
                 raise AgentError(
                     f"Installed Stickman skill context exceeds the {context_limit}-character limit."
@@ -91,7 +91,7 @@ def tracked_context(repo: Path, task: str = "") -> str:
             content = path.read_text(encoding="utf-8")
         except (UnicodeDecodeError, OSError):
             continue
-        block = f"\\n===== {name} =====\\n{content}\\n"
+        block = f"\n===== {name} =====\\n{content}\\n"
         if used + len(block) > context_limit:
             continue
         chunks.append(block)
