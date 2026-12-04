@@ -7,6 +7,15 @@ on:
         description: "Specific coding task for Physics Studio 2.0"
         required: true
         type: string
+      provider:
+        description: "Choose auto fallback, Gemini only, or Pollinations only"
+        required: true
+        type: choice
+        options:
+          - auto
+          - gemini
+          - pollinations
+        default: auto
 
 permissions:
   contents: write
@@ -39,6 +48,7 @@ jobs:
           GEMINI_MODEL: gemini-2.5-flash
           POLLINATIONS_API_KEY: ${{ secrets.POLLINATIONS_API_KEY }}
           POLLINATIONS_MODEL: qwen/qwen3-coder-30b-a3b-instruct
+          AI_PROVIDER: ${{ inputs.provider }}
           GH_TOKEN: ${{ github.token }}
           AGENT_TASK: ${{ inputs.task }}
           GITHUB_RUN_ID: ${{ github.run_id }}
