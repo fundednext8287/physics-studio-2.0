@@ -9,6 +9,7 @@ Manual workflow dispatch → clean checkout → Gemini proposal → Pollinations
 - Pollinations model discovery reads the public text-model catalogue before generation and accepts only models with explicit zero prompt/completion text-token prices and Chat Completions support. It checks price fields both at the model root and inside a nested `pricing` object to handle catalogue response variants. An optional configured model must pass the same checks.
 - If no qualifying model is listed, the agent stops before sending a generation request; it never silently falls back to a paid Pollinations model.
 - The manual workflow lets the operator choose auto (Gemini then Pollinations), Gemini only, or Pollinations only.
+- Gemini generation retries temporary HTTP 429/5xx and connection failures with bounded backoff, then tries configured fallback model IDs. The default fallback is `gemini-3.8-flash`; override the comma-separated list with `GEMINI_FALLBACK_MODELS`. A model HTTP 404 also advances to the next configured model. Authentication and malformed-request errors fail immediately.
 - Changes are restricted to src/, tests/, and docs/.
 - Workflow files, credentials, environment files, and repository settings are outside the allowlist.
 - The working tree must be clean before each run.

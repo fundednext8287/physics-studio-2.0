@@ -1,4 +1,7 @@
+import io
+import json
 import unittest
+import urllib.error
 from unittest.mock import patch
 
 from scripts.coding_agent import (
@@ -10,10 +13,48 @@ from scripts.coding_agent import (
     _is_explicitly_free_chat_model,
     _catalog_diagnostic,
     discover_free_pollinations_model,
+    _gemini_request,
 )
 
 
 class CodingAgentTests(unittest.TestCase):
+    @patch("scripts.coding_agent.time.sleep")
+    @patch("scripts.coding_agent.urllib.request.urlopen")
+    def test_gemini_503_retries_then_uses_fallback_model(self, urlopen, sleep):
+        calls = []
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return b'{"candidates":[{"content":{"parts":[{"text":"{\\"summary\\":\\"ok\\",\\"patch\\":\\"diff\\"}"}]}}]}'
+
+        def fake_open(request, timeout):
+            calls.append(request.full_url)
+            if "gemini-3.5-flash-lite" in request.full_url:
+                raise urllib.error.HTTPError(
+                    request.full_url, 503, "Unavailable", {},
+                    io.BytesIO(b'{"error":{"message":"temporary overload"}}'),
+                )
+            return FakeResponse()
+
+        urlopen.side_effect = fake_open
+        result = _gemini_request(
+            "test-key",
+            "gemini-3.5-flash-lite",
+            "Return a JSON proposal",
+            fallback_models=("gemini-3.8-flash",),
+        )
+
+        self.assertIn('"summary":"ok"', result)
+        self.assertEqual(sum("gemini-3.5-flash-lite" in url for url in calls), 3)
+        self.assertEqual(sum("gemini-3.8-flash" in url for url in calls), 1)
+        self.assertEqual(sleep.call_count, 2)
+
     def test_plain_json(self):
         self.assertEqual(extract_json_object('{"summary":"ok","patch":"diff"}')["summary"], "ok")
 
