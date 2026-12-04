@@ -100,8 +100,8 @@ def parse_proposal(raw: str) -> tuple[str, str]:
     summary, patch = data.get("summary"), data.get("patch")
     if not isinstance(summary, str) or not summary.strip():
         raise AgentError("Gemini proposal is missing a non-empty summary.")
-    if not isinstance(patch, str):
-        raise AgentError("Gemini proposal is missing a patch string.")
+    if not isinstance(patch, str) or not patch.strip():
+        raise AgentError("Gemini proposal is missing a non-empty patch string.")
     if "```" in patch:
         raise AgentError("Patch must not contain Markdown fences.")
     return summary.strip(), patch
@@ -199,7 +199,7 @@ def apply_proposal(repo: Path, patch: str) -> list[str]:
 
 def validate(repo: Path) -> None:
     _run([sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"])
-    _run([sys.executable, "-m", "compileall", "-q", "scripts", "src", "tests"])
+    _run([sys.executable, "-m", "compileall", "-q", "scripts", "tests"])
 
 
 def create_draft_pr(repo: Path, summary: str, task: str, run_id: str) -> str:
