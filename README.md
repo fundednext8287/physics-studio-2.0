@@ -30,7 +30,7 @@ for SI units, sign conventions, examples, validation rules, and limitations.
 Run its tests together with the full suite using `python -m unittest discover -s tests -v`.
 
 
-## Interactive Kinematics lesson
+## Physics Script Generator\n\nGenerate ready-to-record Class 8–12 Hinglish Physics scripts for 60-second Shorts or 300-second Long videos. The GitHub Actions workflow validates scene timing and script structure, then uploads the Markdown script as an artifact. See [Script Generator documentation](docs/SCRIPT_GENERATOR.md).\n\n## Interactive Kinematics lesson
 
 A mobile-friendly, self-contained learning page is in `docs/index.html`. It includes concept explanations, a constant-acceleration motion simulator, a velocity calculator, and a short concept quiz. It has no external JavaScript or CSS dependencies.
 
