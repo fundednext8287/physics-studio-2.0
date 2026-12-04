@@ -82,7 +82,13 @@ class CodingAgentTests(unittest.TestCase):
     def test_proposal_strips_outer_diff_fence(self):
         raw = json.dumps({
             "summary": "Add kinematics",
-            "patch": " ```diff\\ndiff --git a/src/a.py b/src/a.py\\n--- a/src/a.py\\n+++ b/src/a.py\\n@@ -0,0 +1 @@\\n+value = 1\\n``` ",
+            "patch": """ ```diff
+diff --git a/src/a.py b/src/a.py
+--- a/src/a.py
++++ b/src/a.py
+@@ -0,0 +1 @@
++value = 1
+``` """,
         })
         summary, patch = parse_proposal(raw)
         self.assertEqual(summary, "Add kinematics")
@@ -92,13 +98,21 @@ class CodingAgentTests(unittest.TestCase):
     def test_proposal_preserves_markdown_fences_inside_diff(self):
         raw = json.dumps({
             "summary": "Document an example",
-            "patch": "diff --git a/docs/example.md b/docs/example.md\\n+\\n+```python\\n+print('ok')\\n+```",
+            "patch": """diff --git a/docs/example.md b/docs/example.md
++
++```python
++print('ok')
++```""",
         })
         _, patch = parse_proposal(raw)
         self.assertIn("+```python", patch)
 
     def test_proposal_rejects_incomplete_outer_fence(self):
-        raw = json.dumps({"summary": "Bad fence", "patch": "```diff\\ndiff --git a/a b/a"})
+        raw = json.dumps({
+            "summary": "Bad fence",
+            "patch": """```diff
+diff --git a/a b/a""",
+        })
         with self.assertRaises(AgentError):
             parse_proposal(raw)
 
