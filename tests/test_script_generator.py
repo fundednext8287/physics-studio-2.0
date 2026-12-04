@@ -20,7 +20,13 @@ def sample_script(fmt="short"):
         scenes.append({
             "scene": i + 1, "duration_seconds": seconds, "purpose": "concept",
             "narration": narration if i == 0 else " ".join(["Ab is concept ko samjho."] * 5),
-            "visual_direction": "Show a clear everyday example.",
+            "visual_plan": {
+                "subjects": "A student and a toy car on a marked track",
+                "action": "The student moves the car along the marked track and stops it at the endpoint.",
+                "camera": "Wide side-on shot, then close-up of the position markers",
+                "physics_overlay": "Label initial and final positions with metre units",
+                "transition": "Track line transforms into the position-axis diagram",
+            },
             "on_screen_text": ["Physics concept"],
         })
     return {
@@ -37,7 +43,9 @@ class ScriptGeneratorTests(unittest.TestCase):
         prompt = build_script_prompt("Class 10", "Light", "long")
         self.assertIn("Hinglish", prompt)
         self.assertIn("SI units", prompt)
-        self.assertIn("visual_direction", prompt)
+        self.assertIn("visual_plan", prompt)
+        self.assertIn("non-negative", prompt)
+        self.assertIn("change in position", prompt)
         self.assertIn("300 seconds", prompt)
 
     def test_valid_script_is_accepted(self):
@@ -57,6 +65,18 @@ class ScriptGeneratorTests(unittest.TestCase):
         with self.assertRaises(AgentError):
             validate_script(data, grade="Class 9", topic="Motion", video_format="short")
 
+    def test_vague_visual_action_is_rejected(self):
+        data = sample_script()
+        data["scenes"][0]["visual_plan"]["action"] = "Car moves."
+        with self.assertRaises(AgentError):
+            validate_script(data, grade="Class 9", topic="Motion", video_format="short")
+
+    def test_missing_visual_plan_field_is_rejected(self):
+        data = sample_script()
+        del data["scenes"][0]["visual_plan"]["camera"]
+        with self.assertRaises(AgentError):
+            validate_script(data, grade="Class 9", topic="Motion", video_format="short")
+
     def test_wrong_class_is_rejected(self):
         with self.assertRaises(AgentError):
             validate_script(sample_script(), grade="Class 10", topic="Motion", video_format="short")
@@ -64,7 +84,8 @@ class ScriptGeneratorTests(unittest.TestCase):
     def test_render_contains_voiceover_and_visuals(self):
         text = render_markdown(sample_script())
         self.assertIn("**Voiceover:**", text)
-        self.assertIn("**Visual direction:**", text)
+        self.assertIn("**Visual plan:**", text)
+        self.assertIn("**Action:**", text)
         self.assertIn("Exam takeaway", text)
 
     @patch("scripts.physics_script_generator._generate")
