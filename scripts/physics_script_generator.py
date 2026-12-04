@@ -60,13 +60,13 @@ Return exactly one JSON object with this schema:
       "duration_seconds": 12,
       "purpose": "hook|story|concept|example|formula|interaction|recap|exam_takeaway",
       "narration": "Spoken Hinglish narration in Latin script",
-      "visual_plan": {
+      "visual_plan": {{
         "subjects": "Named objects/characters visible in this shot",
         "action": "Observable action with a clear beginning and end",
         "camera": "Shot size, angle, and framing",
         "physics_overlay": "Accurate diagram, vector, labels, units, or equation; use none if not needed",
         "transition": "How this shot connects to the next scene"
-      },
+      }},
       "on_screen_text": ["short readable text"]
     }}
   ],
