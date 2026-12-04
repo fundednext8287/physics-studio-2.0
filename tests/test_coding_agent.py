@@ -79,6 +79,29 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual(summary, "Add tests")
         self.assertIn("diff --git", patch)
 
+    def test_proposal_strips_outer_diff_fence(self):
+        raw = json.dumps({
+            "summary": "Add kinematics",
+            "patch": " ```diff\\ndiff --git a/src/a.py b/src/a.py\\n--- a/src/a.py\\n+++ b/src/a.py\\n@@ -0,0 +1 @@\\n+value = 1\\n``` ",
+        })
+        summary, patch = parse_proposal(raw)
+        self.assertEqual(summary, "Add kinematics")
+        self.assertTrue(patch.startswith("diff --git"))
+        self.assertNotIn(patch[:3], (" ```", "```"))
+
+    def test_proposal_preserves_markdown_fences_inside_diff(self):
+        raw = json.dumps({
+            "summary": "Document an example",
+            "patch": "diff --git a/docs/example.md b/docs/example.md\\n+\\n+\\```python\\n+print('ok')\\n+\\```",
+        })
+        _, patch = parse_proposal(raw)
+        self.assertIn("+\\```python", patch)
+
+    def test_proposal_rejects_incomplete_outer_fence(self):
+        raw = json.dumps({"summary": "Bad fence", "patch": "```diff\\ndiff --git a/a b/a"})
+        with self.assertRaises(AgentError):
+            parse_proposal(raw)
+
     def test_forbidden_path_rejected(self):
         with self.assertRaises(AgentError):
             enforce_path_policy([".github/workflows/ci.yml"])
