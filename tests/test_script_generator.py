@@ -59,9 +59,9 @@ class ScriptGeneratorTests(unittest.TestCase):
         with self.assertRaises(AgentError):
             validate_script(data, grade="Class 9", topic="Motion", video_format="short")
 
-    def test_missing_visual_direction_is_rejected(self):
+    def test_missing_visual_plan_is_rejected(self):
         data = sample_script()
-        del data["scenes"][0]["visual_direction"]
+        del data["scenes"][0]["visual_plan"]
         with self.assertRaises(AgentError):
             validate_script(data, grade="Class 9", topic="Motion", video_format="short")
 
