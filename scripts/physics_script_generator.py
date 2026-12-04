@@ -23,6 +23,8 @@ CLASSES = {f"Class {n}" for n in range(8, 13)}
 
 
 def build_script_prompt(grade: str, topic: str, video_format: str) -> str:
+    if video_format not in FORMATS:
+        raise AgentError("Format must be short (60s) or long (300s).")
     duration = FORMATS[video_format]
     return f"""You are an expert CBSE/HBSE/NCERT-aligned Physics teacher and engaging Hinglish educational storyteller.
 Create one original, ready-to-record YouTube video script.
@@ -85,10 +87,15 @@ def validate_script(data: Any, *, grade: str, topic: str, video_format: str) -> 
         raise AgentError("Generated script title is empty.")
     if not isinstance(data["topic"], str) or not data["topic"].strip():
         raise AgentError("Generated script topic is empty.")
-    if not isinstance(data["learning_objectives"], list) or not data["learning_objectives"]:
-        raise AgentError("At least one learning objective is required.")
-    if not isinstance(data["key_formulas"], list):
-        raise AgentError("key_formulas must be a list.")
+    if not isinstance(data["learning_objectives"], list) or not data["learning_objectives"] or not all(
+        isinstance(item, str) and item.strip() for item in data["learning_objectives"]
+    ):
+        raise AgentError("At least one non-empty learning objective is required.")
+    if not isinstance(data["key_formulas"], list) or not all(
+        isinstance(item, dict) and isinstance(item.get("formula"), str)
+        and isinstance(item.get("symbols_and_units"), str) for item in data["key_formulas"]
+    ):
+        raise AgentError("key_formulas must contain formula and symbols_and_units strings.")
     scenes = data["scenes"]
     if not isinstance(scenes, list) or not scenes:
         raise AgentError("Generated script must contain scenes.")
