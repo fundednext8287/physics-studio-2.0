@@ -10,6 +10,7 @@ Manual workflow dispatch → clean checkout → Gemini proposal → Pollinations
 - If no qualifying model is listed, the agent stops before sending a generation request; it never silently falls back to a paid Pollinations model.
 - The manual workflow lets the operator choose auto (Gemini then Pollinations), Gemini only, or Pollinations only.
 - Gemini generation retries temporary HTTP 429/5xx and connection failures with bounded backoff, then tries configured fallback model IDs. The default fallback is `gemini-3.8-flash`; override the comma-separated list with `GEMINI_FALLBACK_MODELS`. A model HTTP 404 also advances to the next configured model. Authentication and malformed-request errors fail immediately.
+- The proposal parser accepts a single optional outer ` ```diff ` or ` ```patch ` wrapper around a generated unified diff and removes only that wrapper. Markdown fences inside added documentation content are preserved; malformed outer fences are rejected before patch application.
 - Changes are restricted to src/, tests/, and docs/.
 - Workflow files, credentials, environment files, and repository settings are outside the allowlist.
 - The working tree must be clean before each run.
