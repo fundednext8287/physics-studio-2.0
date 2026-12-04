@@ -37,8 +37,10 @@ LANGUAGE AND STYLE:
 - Narration must be natural Hinglish in Latin script. Keep scientific terms, symbols and standard terminology in English.
 - Friendly, energetic, interactive storytelling; explain as if speaking directly to a student.
 - Start with a strong curiosity hook, use a relatable everyday example, explain the concept clearly, and finish with an exam takeaway.
+- Physics accuracy rules: distance is total path length and is non-negative (it may be zero); never call it "always positive". Displacement is the vector change in position from initial to final position. Its magnitude is the straight-line separation of those positions, not the path travelled. State that |displacement| <= distance. For one-dimensional motion, explain the sign convention before interpreting positive/negative displacement.
+- Use formulas with unambiguous symbols. For motion along a line, total distance is the sum of absolute changes between successive positions; displacement is x_final - x_initial. Define every symbol and SI unit.
 - Include accurate formulae, define every symbol, and state SI units wherever relevant.
-- Never invent experiment results, statistics, textbook quotations, or unsupported facts.
+- Never invent experiment results, statistics, textbook quotations, or unsupported facts. Do not present a heuristic as a universal law.
 - Use only Physics appropriate to the requested class. If a detail is beyond the class level, explain it simply or omit it.
 - No channel intro, filler, fake suspense, or claims that the video guarantees marks.
 - Narration should be paced for clear voiceover, not rushed.
@@ -58,7 +60,13 @@ Return exactly one JSON object with this schema:
       "duration_seconds": 12,
       "purpose": "hook|story|concept|example|formula|interaction|recap|exam_takeaway",
       "narration": "Spoken Hinglish narration in Latin script",
-      "visual_direction": "Specific visual action/composition for the editor or animator",
+      "visual_plan": {{
+        "subjects": "Named objects/characters visible in this shot",
+        "action": "Observable action with a clear beginning and end",
+        "camera": "Shot size, angle, and framing",
+        "physics_overlay": "Accurate diagram, vector, labels, units, or equation; use none if not needed",
+        "transition": "How this shot connects to the next scene"
+      }},
       "on_screen_text": ["short readable text"]
     }}
   ],
@@ -104,15 +112,27 @@ def validate_script(data: Any, *, grade: str, topic: str, video_format: str) -> 
     for index, scene in enumerate(scenes, start=1):
         if not isinstance(scene, dict):
             raise AgentError(f"Scene {index} must be an object.")
-        for field in ("duration_seconds", "purpose", "narration", "visual_direction", "on_screen_text"):
+        for field in ("duration_seconds", "purpose", "narration", "visual_plan", "on_screen_text"):
             if field not in scene:
                 raise AgentError(f"Scene {index} is missing {field}.")
         duration = scene["duration_seconds"]
         if isinstance(duration, bool) or not isinstance(duration, int) or duration <= 0:
             raise AgentError(f"Scene {index} duration must be a positive integer.")
         if not all(isinstance(scene[field], str) and scene[field].strip()
-                   for field in ("purpose", "narration", "visual_direction")):
+                   for field in ("purpose", "narration")):
             raise AgentError(f"Scene {index} has an empty text field.")
+        visual_plan = scene["visual_plan"]
+        visual_fields = ("subjects", "action", "camera", "physics_overlay", "transition")
+        if not isinstance(visual_plan, dict) or any(
+            not isinstance(visual_plan.get(field), str) or not visual_plan[field].strip()
+            for field in visual_fields
+        ):
+            raise AgentError(
+                f"Scene {index} visual_plan must include subjects, action, camera, "
+                "physics_overlay, and transition."
+            )
+        if len(visual_plan["action"].split()) < 5:
+            raise AgentError(f"Scene {index} visual action is too vague; describe an observable action.")
         if not isinstance(scene["on_screen_text"], list) or not all(
             isinstance(item, str) for item in scene["on_screen_text"]
         ):
@@ -177,7 +197,12 @@ def render_markdown(data: dict[str, Any]) -> str:
         lines += [
             f"### Scene {scene.get('scene', '')} — {scene['duration_seconds']}s | {scene['purpose']}",
             "", f"**Voiceover:** {scene['narration']}", "",
-            f"**Visual direction:** {scene['visual_direction']}", "",
+            "**Visual plan:**",
+            f"- Subjects: {scene['visual_plan']['subjects']}",
+            f"- Action: {scene['visual_plan']['action']}",
+            f"- Camera: {scene['visual_plan']['camera']}",
+            f"- Physics overlay: {scene['visual_plan']['physics_overlay']}",
+            f"- Transition: {scene['visual_plan']['transition']}", "",
             "**On-screen text:**",
         ]
         lines.extend(f"- {item}" for item in scene["on_screen_text"])
