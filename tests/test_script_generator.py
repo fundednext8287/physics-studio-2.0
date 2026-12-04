@@ -9,7 +9,7 @@ from scripts.physics_script_generator import (
 
 def sample_script(fmt="short"):
     duration = 60 if fmt == "short" else 300
-    count = 100 if fmt == "short" else 500
+    count = 60 if fmt == "short" else 420
     narration = " ".join(["Imagine karo ek simple physics situation."] * (count // 6 + 1))
     scenes = []
     remaining = duration
