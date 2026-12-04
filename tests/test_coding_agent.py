@@ -95,7 +95,7 @@ class CodingAgentTests(unittest.TestCase):
             "patch": "diff --git a/docs/example.md b/docs/example.md\\n+\\n+```python\\n+print('ok')\\n+```",
         })
         _, patch = parse_proposal(raw)
-        self.assertIn("+\\```python", patch)
+        self.assertIn("+```python", patch)
 
     def test_proposal_rejects_incomplete_outer_fence(self):
         raw = json.dumps({"summary": "Bad fence", "patch": "```diff\\ndiff --git a/a b/a"})
