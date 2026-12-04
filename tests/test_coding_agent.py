@@ -104,6 +104,26 @@ class CodingAgentTests(unittest.TestCase):
         item["pricing"]["completionTextTokens"] = "0.000001"
         self.assertFalse(_is_explicitly_free_chat_model(item))
 
+    def test_catalog_accepts_top_level_zero_prices_with_nested_metadata(self):
+        item = {
+            "id": "community/example/free-coder",
+            "promptTextTokens": "0",
+            "completionTextTokens": "0",
+            "pricing": {"currency": "pollen"},
+            "supported_endpoints": ["/v1/chat/completions"],
+        }
+        self.assertTrue(_is_explicitly_free_chat_model(item))
+
+    def test_catalog_rejects_conflicting_root_and_nested_prices(self):
+        item = {
+            "id": "community/example/not-free",
+            "promptTextTokens": "0",
+            "completionTextTokens": "0",
+            "pricing": {"completionTextTokens": "0.000001"},
+            "supported_endpoints": ["/v1/chat/completions"],
+        }
+        self.assertFalse(_is_explicitly_free_chat_model(item))
+
     def test_catalog_rejects_paid_only_even_with_zero_price(self):
         item = {
             "id": "example/free",
