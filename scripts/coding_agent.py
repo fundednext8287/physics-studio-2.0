@@ -15,6 +15,7 @@ from typing import Any
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_FALLBACK_MODELS = ("gemini-3.8-flash",)
 DEFAULT_POLLINATIONS_MODEL = ""  # Discover a zero-priced model from the live catalogue.
 POLLINATIONS_CHAT_URL = "https://gen.pollinations.ai/v1/chat/completions"
 POLLINATIONS_TEXT_MODELS_URL = "https://gen.pollinations.ai/text/models?reliability=all"
@@ -111,36 +112,62 @@ def parse_proposal(raw: str) -> tuple[str, str]:
     return summary.strip(), patch
 
 
-def _gemini_request(api_key: str, model: str, prompt: str) -> str:
-    url = API_URL.format(model=model) + f"?key={api_key}"
-    body = {
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
-    }
-    request = urllib.request.Request(
-        url, data=json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json"}, method="POST",
-    )
-    for attempt in range(MAX_RETRIES):
-        try:
-            with urllib.request.urlopen(request, timeout=90) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-            return payload["candidates"][0]["content"]["parts"][0]["text"]
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1500]
-            if exc.code in (429, 500, 502, 503, 504) and attempt < MAX_RETRIES - 1:
-                time.sleep(2 ** attempt)
-                continue
-            raise AgentError(f"Gemini API HTTP {exc.code}: {detail}") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            if attempt < MAX_RETRIES - 1:
-                time.sleep(2 ** attempt)
-                continue
-            raise AgentError(f"Gemini connection failed after retries: {exc}") from exc
-        except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
-            raise AgentError(f"Unexpected Gemini response shape: {exc}") from exc
-    raise AgentError("Gemini request exhausted retries.")
+def _gemini_request(
+    api_key: str,
+    model: str,
+    prompt: str,
+    *,
+    fallback_models: tuple[str, ...] = DEFAULT_GEMINI_FALLBACK_MODELS,
+) -> str:
+    """Try the primary Gemini model, then configured fallbacks on availability errors."""
+    candidates = list(dict.fromkeys(
+        candidate.strip()
+        for candidate in (model, *fallback_models)
+        if isinstance(candidate, str) and candidate.strip()
+    ))
+    failures: list[str] = []
+    retryable_statuses = (429, 500, 502, 503, 504)
 
+    for candidate in candidates:
+        for attempt in range(MAX_RETRIES):
+            url = API_URL.format(model=candidate) + f"?key={api_key}"
+            body = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
+            }
+            request = urllib.request.Request(
+                url, data=json.dumps(body).encode("utf-8"),
+                headers={"Content-Type": "application/json"}, method="POST",
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=90) as response:
+                    payload = json.loads(response.read().decode("utf-8"))
+                content = payload["candidates"][0]["content"]["parts"][0]["text"]
+                print(f"Gemini model selected: {candidate}")
+                return content
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode("utf-8", errors="replace")[:1500]
+                if exc.code in retryable_statuses and attempt < MAX_RETRIES - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+                failures.append(f"{candidate}: HTTP {exc.code}: {detail}")
+                if exc.code in retryable_statuses or exc.code == 404:
+                    break
+                raise AgentError(f"Gemini API HTTP {exc.code}: {detail}") from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if attempt < MAX_RETRIES - 1:
+                    time.sleep(2 ** attempt)
+                    continue
+                failures.append(f"{candidate}: connection failed: {exc}")
+                break
+            except (KeyError, IndexError, TypeError, json.JSONDecodeError) as exc:
+                raise AgentError(f"Unexpected Gemini response shape for {candidate}: {exc}") from exc
+
+    attempted = ", ".join(candidates) if candidates else "<none>"
+    details = " | ".join(failures) if failures else "No model candidates were configured."
+    raise AgentError(
+        f"Gemini generation failed for all configured models ({attempted}). {details}"
+    )
 
 
 def _catalog_models(payload: Any) -> list[dict[str, Any]]:
@@ -332,6 +359,7 @@ def generate_proposal(
     gemini_key: str,
     pollinations_key: str,
     gemini_model: str = DEFAULT_MODEL,
+    gemini_fallback_models: tuple[str, ...] = DEFAULT_GEMINI_FALLBACK_MODELS,
     pollinations_model: str = DEFAULT_POLLINATIONS_MODEL,
     provider_mode: str = "auto",
 ) -> tuple[str, str, str]:
@@ -341,7 +369,9 @@ def generate_proposal(
     prompt = build_prompt(task, context)
     failures: list[str] = []
     providers = (
-        ("Gemini", gemini_key, lambda: _gemini_request(gemini_key, gemini_model, prompt)),
+        ("Gemini", gemini_key, lambda: _gemini_request(
+            gemini_key, gemini_model, prompt, fallback_models=gemini_fallback_models
+        )),
         ("Pollinations", pollinations_key, lambda: _pollinations_request(pollinations_key, pollinations_model, prompt)),
     )
     if provider_mode == "gemini":
@@ -467,6 +497,12 @@ def main() -> int:
     if _run(["git", "status", "--porcelain"]).stdout.strip():
         raise AgentError("Working tree must be clean before the agent starts.")
     model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
+    fallback_setting = os.environ.get(
+        "GEMINI_FALLBACK_MODELS", ",".join(DEFAULT_GEMINI_FALLBACK_MODELS)
+    )
+    gemini_fallback_models = tuple(
+        item.strip() for item in fallback_setting.split(",") if item.strip()
+    )
     pollinations_model = os.environ.get("POLLINATIONS_MODEL", DEFAULT_POLLINATIONS_MODEL).strip()
     summary, patch, provider = generate_proposal(
         args.task,
@@ -474,6 +510,7 @@ def main() -> int:
         gemini_key=gemini_key,
         pollinations_key=pollinations_key,
         gemini_model=model,
+        gemini_fallback_models=gemini_fallback_models,
         pollinations_model=pollinations_model,
         provider_mode=os.environ.get("AI_PROVIDER", "auto").strip().lower(),
     )
