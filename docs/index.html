@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Kinematics Lab | Physics Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--line:#2b3a50;--ink:#edf4ff;--muted:#a9bad0;--accent:#69d6c2;--warm:#ffcb77}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b42,var(--bg) 55%);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}header,main,footer{width:min(100% - 32px,1000px);margin:auto}header{padding:42px 0 24px}header p,.muted{color:var(--muted)}.eyebrow{text-transform:uppercase;letter-spacing:.14em;color:var(--accent);font-size:.78rem;font-weight:700}h1{font-size:clamp(2rem,6vw,3.6rem);line-height:1.05;margin:.35rem 0}h2{margin-top:0}main{display:grid;gap:18px;padding-bottom:42px}.panel{background:color-mix(in srgb,var(--panel) 94%,transparent);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,26px);box-shadow:0 14px 35px #0002}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.formula{font-size:1.18rem;color:var(--warm);font-weight:700}.field{display:grid;gap:6px}label{color:var(--muted);font-size:.9rem}input,select,button{font:inherit;border-radius:10px;padding:10px 12px;border:1px solid var(--line);background:#0c1727;color:var(--ink);width:100%}input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button{cursor:pointer;background:var(--accent);border:0;color:#08221f;font-weight:750}button.secondary{background:#26384e;color:var(--ink);border:1px solid var(--line)}.result{padding:14px;background:#0c1727;border:1px solid var(--line);border-radius:12px;margin-top:12px;min-height:54px}.result strong{color:var(--accent)}.motion{display:grid;gap:14px}.track{height:118px;border-radius:14px;background:linear-gradient(#13243a,#0c1727);position:relative;overflow:hidden;border:1px solid var(--line)}.track:before{content:"";position:absolute;left:7%;right:7%;top:76px;border-top:2px dashed #8195ad}.cart{position:absolute;top:40px;left:7%;width:42px;height:28px;border-radius:8px;background:var(--warm);box-shadow:0 0 22px #ffcb7766;transform:translateX(0)}.cart:after{content:"";position:absolute;bottom:-7px;left:6px;width:8px;height:8px;border-radius:50%;background:#d9e5f2;box-shadow:22px 0 #d9e5f2}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.metric{background:#0c1727;border-radius:12px;padding:12px}.metric b{display:block;font-size:1.2rem;color:var(--accent)}.quiz-option{text-align:left;background:#0c1727;color:var(--ink);border:1px solid var(--line);margin:5px 0}.quiz-option:hover{border-color:var(--accent)}.note{font-size:.9rem;color:var(--muted)}footer{padding:0 0 32px;color:var(--muted);font-size:.85rem}a{color:var(--accent)}@media(max-width:520px){.metrics{grid-template-columns:1fr}.panel{border-radius:14px}}
+</style>
+</head>
+<body>
+<header><div class="eyebrow">Physics Studio · Classes 9–11</div><h1>Kinematics Lab</h1><p>Motion ko samjho, equations ko test karo, aur apni prediction verify karo. No memorising without meaning.</p></header>
+<main>
+<section class="panel"><h2>1. The language of motion</h2><div class="grid">
+<div><h3>Distance vs displacement</h3><p>Distance is the total path length. Displacement is the change in position: final position minus initial position. Displacement can be negative.</p><div class="formula">Δx = x − x₀</div></div>
+<div><h3>Speed vs velocity</h3><p>Speed tells how fast. Velocity tells how fast <em>and in which direction</em>. Average velocity uses displacement, not total distance.</p><div class="formula">v̄ = Δx / Δt</div></div>
+<div><h3>Acceleration</h3><p>Acceleration measures how quickly velocity changes. It can be negative, positive, or zero depending on the chosen direction.</p><div class="formula">ā = (v − u) / t</div></div>
+</div><p class="note">SI units: position/displacement = m · time = s · velocity = m/s · acceleration = m/s². Choose a positive direction first.</p></section>
+<section class="panel"><h2>2. Motion simulator</h2><p class="muted">Change the starting velocity, acceleration and time. The cart and live values update using constant acceleration.</p>
+<div class="grid">
+<div class="field"><label for="u">Initial velocity u (m/s)</label><input id="u" type="number" value="3" step="any"></div>
+<div class="field"><label for="a">Acceleration a (m/s²)</label><input id="a" type="number" value="1" step="any"></div>
+<div class="field"><label for="t">Time t (s): <output id="timeLabel">4</output></label><input id="t" type="range" min="0" max="10" step=".5" value="4"></div>
+</div>
+<div class="motion"><div class="track" aria-label="Animated cart position on a one-dimensional track"><div class="cart" id="cart"></div></div>
+<div class="metrics"><div class="metric">Displacement<b id="sOut">20 m</b></div><div class="metric">Velocity<b id="vOut">7 m/s</b></div><div class="metric">Acceleration<b id="aOut">1 m/s²</b></div></div></div>
+<p class="note" id="motionExplain" aria-live="polite">s = ut + ½at² = 3×4 + ½×1×4² = 20 m.</p></section>
+<section class="panel"><h2>3. Equation explorer</h2><p>Use the first equation of motion to calculate final velocity.</p>
+<div class="grid"><div class="field"><label for="calcU">Initial velocity u (m/s)</label><input id="calcU" type="number" value="5" step="any"></div><div class="field"><label for="calcA">Acceleration a (m/s²)</label><input id="calcA" type="number" value="2" step="any"></div><div class="field"><label for="calcT">Time t (s)</label><input id="calcT" type="number" value="4" min="0" step="any"></div></div>
+<button id="calculate" type="button">Calculate final velocity</button><div class="result" id="calcResult" aria-live="polite">v = u + at = 5 + 2 × 4 = <strong>13 m/s</strong></div>
+<p class="note">This equation applies when acceleration is constant over the time interval.</p></section>
+<section class="panel"><h2>4. Quick concept check</h2><p id="question">A student walks 5 m east, then 5 m west and returns to the start. What is the displacement?</p>
+<div id="options"><button class="quiz-option" data-answer="a">10 m</button><button class="quiz-option" data-answer="b">0 m</button><button class="quiz-option" data-answer="c">5 m west</button></div><div class="result" id="quizResult" aria-live="polite">Choose an answer to check your understanding.</div><button class="secondary" id="nextQuestion" type="button" style="margin-top:10px">Next question</button></section>
+<section class="panel"><h2>5. Exam takeaway</h2><ul><li>Displacement is a vector; distance is a scalar.</li><li>Average velocity = total displacement ÷ total time.</li><li>Acceleration is the rate of change of velocity.</li><li>For constant acceleration: <span class="formula">v = u + at</span>, <span class="formula">s = ut + ½at²</span>, <span class="formula">v² = u² + 2as</span>.</li></ul><p class="note">These equations are for straight-line motion with constant acceleration. Keep signs consistent and write SI units.</p></section>
+</main>
+<footer>Physics Studio 2.0 · Interactive learning demo · Works offline after the page loads. <a href="KINEMATICS.md">Read the calculation module guide</a>.</footer>
+<script>
+(() => {
+ const byId=id=>document.getElementById(id);
+ const number=id=>Number(byId(id).value);
+ const fmt=n=>Number.isFinite(n)?Number(n.toFixed(3)).toString():"—";
+ function updateMotion(){
+  const u=number("u"),a=number("a"),t=number("t");
+  byId("timeLabel").textContent=fmt(t);
+  const s=u*t+.5*a*t*t,v=u+a*t;
+  byId("sOut").textContent=fmt(s)+" m";
+  byId("vOut").textContent=fmt(v)+" m/s";
+  byId("aOut").textContent=fmt(a)+" m/s²";
+  const x=Math.max(0,Math.min(82,7+Math.max(-30,Math.min(30,s))*2.5));
+  byId("cart").style.left=x+"%";
+  byId("motionExplain").textContent="s = ut + ½at² = "+fmt(u)+"×"+fmt(t)+" + ½×"+fmt(a)+"×"+fmt(t)+"² = "+fmt(s)+" m. v = u + at = "+fmt(v)+" m/s.";
+ }
+ ["u","a","t"].forEach(id=>byId(id).addEventListener("input",updateMotion));
+ byId("calculate").addEventListener("click",()=>{
+  const u=number("calcU"),a=number("calcA"),t=number("calcT"),out=byId("calcResult");
+  if(![u,a,t].every(Number.isFinite)||t<0){out.textContent="Enter finite numbers and a time greater than or equal to zero.";return;}
+  const v=u+a*t;out.innerHTML="v = u + at = "+fmt(u)+" + "+fmt(a)+" × "+fmt(t)+" = <strong>"+fmt(v)+" m/s</strong>";
+ });
+ const questions=[
+  {q:"A student walks 5 m east, then 5 m west and returns to the start. What is the displacement?",o:["10 m","0 m","5 m west"],a:1,why:"Displacement = final position − initial position. The student returns to the starting point, so displacement is zero."},
+  {q:"A car's velocity changes from 4 m/s to 10 m/s in 3 s. What is its average acceleration?",o:["2 m/s²","6 m/s²","14 m/s²"],a:0,why:"a = (v − u)/t = (10 − 4)/3 = 2 m/s²."},
+  {q:"Which equation connects final velocity, initial velocity, acceleration and displacement without time?",o:["v = u + at","s = ut + ½at²","v² = u² + 2as"],a:2,why:"The third equation of motion is v² = u² + 2as."}
+ ];
+ let qi=0;
+ function loadQuestion(){const q=questions[qi];byId("question").textContent=q.q;byId("options").replaceChildren(...q.o.map((label,i)=>{const b=document.createElement("button");b.className="quiz-option";b.type="button";b.textContent=label;b.addEventListener("click",()=>{const r=byId("quizResult");r.textContent=(i===q.a?"Correct! ":"Not quite. ")+q.why;});return b;}));byId("quizResult").textContent="Choose an answer to check your understanding.";}
+ byId("nextQuestion").addEventListener("click",()=>{qi=(qi+1)%questions.length;loadQuestion();});
+ updateMotion();loadQuestion();
+})();
+</script>
+</body>
+</html>

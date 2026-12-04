@@ -28,3 +28,10 @@ It includes displacement, average velocity/acceleration, and constant-accelerati
 equations for velocity, displacement, and speed. See [the Kinematics guide](docs/KINEMATICS.md)
 for SI units, sign conventions, examples, validation rules, and limitations.
 Run its tests together with the full suite using `python -m unittest discover -s tests -v`.
+
+
+## Interactive Kinematics lesson
+
+A mobile-friendly, self-contained learning page is in `docs/index.html`. It includes concept explanations, a constant-acceleration motion simulator, a velocity calculator, and a short concept quiz. It has no external JavaScript or CSS dependencies.
+
+To publish it with GitHub Pages, open **Settings → Pages**, choose **Deploy from a branch**, select **main** and the **/docs** folder, then save. The lesson will be served at the repository's GitHub Pages URL once GitHub finishes deployment. The source page can also be opened locally in a browser.
