@@ -166,17 +166,27 @@ def _is_explicitly_free_chat_model(item: dict[str, Any]) -> bool:
     """Require explicit zero input/output text prices and Chat Completions support."""
     if item.get("paid_only") is True or item.get("paidOnly") is True:
         return False
-    pricing = item.get("pricing")
-    if not isinstance(pricing, dict):
-        pricing = item
-    if not all(field in pricing and _zero_price(pricing[field]) for field in REQUIRED_FREE_PRICE_FIELDS):
-        return False
-    # Any additional declared text-token price must also be zero.
-    for field, value in pricing.items():
-        normalized = str(field).lower()
-        if "text" in normalized and ("token" in normalized or "price" in normalized):
-            if not _zero_price(value):
-                return False
+    # Pollinations catalogue versions expose token rates either directly on
+    # each model or inside a nested "pricing" object. Inspect both: choosing
+    # only the nested object silently rejects valid top-level zero-price data.
+    nested_pricing = item.get("pricing")
+    sources = [item]
+    if isinstance(nested_pricing, dict):
+        sources.append(nested_pricing)
+
+    for required_field in REQUIRED_FREE_PRICE_FIELDS:
+        declared = [source[required_field] for source in sources if required_field in source]
+        if not declared or not all(_zero_price(value) for value in declared):
+            return False
+
+    # Any additional declared text-token price must also be zero, regardless
+    # of whether it appears at the model root or inside "pricing".
+    for source in sources:
+        for field, value in source.items():
+            normalized = str(field).lower()
+            if "text" in normalized and ("token" in normalized or "price" in normalized):
+                if not _zero_price(value):
+                    return False
     endpoints = item.get("supported_endpoints")
     if not isinstance(endpoints, list) or "/v1/chat/completions" not in endpoints:
         return False
