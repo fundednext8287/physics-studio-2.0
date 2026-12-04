@@ -15,8 +15,10 @@ from typing import Any
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_POLLINATIONS_MODEL = "qwen/qwen3-coder-30b-a3b-instruct"
+DEFAULT_POLLINATIONS_MODEL = ""  # Discover a zero-priced model from the live catalogue.
 POLLINATIONS_CHAT_URL = "https://gen.pollinations.ai/v1/chat/completions"
+POLLINATIONS_TEXT_MODELS_URL = "https://gen.pollinations.ai/text/models?reliability=all"
+REQUIRED_FREE_PRICE_FIELDS = ("promptTextTokens", "completionTextTokens")
 ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
 MAX_CONTEXT_CHARS = 90_000
 MAX_RETRIES = 3
@@ -140,6 +142,89 @@ def _gemini_request(api_key: str, model: str, prompt: str) -> str:
     raise AgentError("Gemini request exhausted retries.")
 
 
+
+def _catalog_models(payload: Any) -> list[dict[str, Any]]:
+    """Normalize Pollinations text-model catalogue response shapes."""
+    if isinstance(payload, list):
+        return [item for item in payload if isinstance(item, dict)]
+    if isinstance(payload, dict):
+        for key in ("data", "models", "items"):
+            value = payload.get(key)
+            if isinstance(value, list):
+                return [item for item in value if isinstance(item, dict)]
+    raise AgentError("Pollinations model catalogue returned an unrecognized response shape.")
+
+
+def _zero_price(value: Any) -> bool:
+    try:
+        return float(value) == 0.0
+    except (TypeError, ValueError):
+        return False
+
+
+def _is_explicitly_free_chat_model(item: dict[str, Any]) -> bool:
+    """Require explicit zero input/output text prices and Chat Completions support."""
+    if item.get("paid_only") is True or item.get("paidOnly") is True:
+        return False
+    pricing = item.get("pricing")
+    if not isinstance(pricing, dict):
+        pricing = item
+    if not all(field in pricing and _zero_price(pricing[field]) for field in REQUIRED_FREE_PRICE_FIELDS):
+        return False
+    # Any additional declared text-token price must also be zero.
+    for field, value in pricing.items():
+        normalized = str(field).lower()
+        if "text" in normalized and ("token" in normalized or "price" in normalized):
+            if not _zero_price(value):
+                return False
+    endpoints = item.get("supported_endpoints")
+    if not isinstance(endpoints, list) or "/v1/chat/completions" not in endpoints:
+        return False
+    return bool(item.get("id") or item.get("name"))
+
+
+def discover_free_pollinations_model(
+    preferred_model: str = "",
+    *,
+    timeout: int = 20,
+) -> str:
+    """Choose only a catalogue-listed model with explicit zero text-token prices."""
+    request = urllib.request.Request(
+        POLLINATIONS_TEXT_MODELS_URL,
+        headers={"Accept": "application/json"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise AgentError(f"Pollinations model discovery HTTP {exc.code}.") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise AgentError(f"Pollinations model discovery failed: {exc}") from exc
+    except json.JSONDecodeError as exc:
+        raise AgentError("Pollinations model catalogue returned invalid JSON.") from exc
+
+    models = [item for item in _catalog_models(payload) if _is_explicitly_free_chat_model(item)]
+    if preferred_model:
+        for item in models:
+            identifiers = {item.get("id"), item.get("name")}
+            aliases = item.get("aliases")
+            if isinstance(aliases, list):
+                identifiers.update(alias for alias in aliases if isinstance(alias, str))
+            if preferred_model in identifiers:
+                return str(item.get("id") or item.get("name"))
+        raise AgentError(
+            f"Configured Pollinations model '{preferred_model}' is not currently listed "
+            "with explicit zero text-token pricing and Chat Completions support."
+        )
+    if not models:
+        raise AgentError(
+            "No Pollinations text model is currently listed with explicit zero input/output "
+            "text-token pricing and Chat Completions support. No generation request was sent."
+        )
+    return str(models[0].get("id") or models[0].get("name"))
+
+
 def _pollinations_request(api_key: str, model: str, prompt: str) -> str:
     """Call Pollinations' OpenAI-compatible chat-completions endpoint."""
     body = {
@@ -217,7 +302,12 @@ def generate_proposal(
             failures.append(f"{provider_name}: API key is not configured.")
             continue
         try:
-            summary, patch = parse_proposal(request())
+            if provider_name == "Pollinations":
+                selected_model = discover_free_pollinations_model(pollinations_model)
+                response = _pollinations_request(key, selected_model, prompt)
+            else:
+                response = request()
+            summary, patch = parse_proposal(response)
             return summary, patch, provider_name
         except (AgentError, json.JSONDecodeError) as exc:
             failures.append(f"{provider_name}: {exc}")
@@ -326,7 +416,7 @@ def main() -> int:
     if _run(["git", "status", "--porcelain"]).stdout.strip():
         raise AgentError("Working tree must be clean before the agent starts.")
     model = os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)
-    pollinations_model = os.environ.get("POLLINATIONS_MODEL", DEFAULT_POLLINATIONS_MODEL)
+    pollinations_model = os.environ.get("POLLINATIONS_MODEL", DEFAULT_POLLINATIONS_MODEL).strip()
     summary, patch, provider = generate_proposal(
         args.task,
         tracked_context(repo),

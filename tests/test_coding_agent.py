@@ -7,6 +7,8 @@ from scripts.coding_agent import (
     extract_json_object,
     parse_proposal,
     generate_proposal,
+    _is_explicitly_free_chat_model,
+    discover_free_pollinations_model,
 )
 
 
@@ -56,9 +58,10 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual((summary, patch_text, provider), ("Gemini change", "diff", "Gemini"))
         pollinations.assert_not_called()
 
+    @patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free")
     @patch("scripts.coding_agent._pollinations_request")
     @patch("scripts.coding_agent._gemini_request")
-    def test_falls_back_to_pollinations_when_gemini_fails(self, gemini, pollinations):
+    def test_falls_back_to_pollinations_when_gemini_fails(self, gemini, pollinations, discover):
         gemini.side_effect = AgentError("Gemini unavailable")
         pollinations.return_value = '{"summary":"Pollinations change","patch":"diff"}'
         summary, patch_text, provider = generate_proposal(
@@ -67,7 +70,7 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual((summary, patch_text, provider), ("Pollinations change", "diff", "Pollinations"))
 
     def test_pollinations_only_mode(self):
-        with patch(
+        with patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free"), patch(
             "scripts.coding_agent._pollinations_request",
             return_value='{"summary":"Pollinations only","patch":"diff"}',
         ) as pollinations:
@@ -78,9 +81,10 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual(summary, "Pollinations only")
         pollinations.assert_called_once()
 
+    @patch("scripts.coding_agent.discover_free_pollinations_model", return_value="example/free")
     @patch("scripts.coding_agent._pollinations_request")
     @patch("scripts.coding_agent._gemini_request")
-    def test_explicit_pollinations_selection_skips_gemini(self, gemini, pollinations):
+    def test_explicit_pollinations_selection_skips_gemini(self, gemini, pollinations, discover):
         pollinations.return_value = '{"summary":"Direct Pollinations","patch":"diff"}'
         summary, patch_text, provider = generate_proposal(
             "task", "context", gemini_key="g-key", pollinations_key="p-key",
@@ -89,6 +93,60 @@ class CodingAgentTests(unittest.TestCase):
         self.assertEqual(provider, "Pollinations")
         gemini.assert_not_called()
         pollinations.assert_called_once()
+
+    def test_catalog_free_model_requires_zero_prices_and_chat_endpoint(self):
+        item = {
+            "id": "community/example/free-coder",
+            "pricing": {"promptTextTokens": "0", "completionTextTokens": "0"},
+            "supported_endpoints": ["/v1/chat/completions"],
+        }
+        self.assertTrue(_is_explicitly_free_chat_model(item))
+        item["pricing"]["completionTextTokens"] = "0.000001"
+        self.assertFalse(_is_explicitly_free_chat_model(item))
+
+    def test_catalog_rejects_paid_only_even_with_zero_price(self):
+        item = {
+            "id": "example/free",
+            "paid_only": True,
+            "pricing": {"promptTextTokens": 0, "completionTextTokens": 0},
+            "supported_endpoints": ["/v1/chat/completions"],
+        }
+        self.assertFalse(_is_explicitly_free_chat_model(item))
+
+    @patch("scripts.coding_agent.urllib.request.urlopen")
+    def test_discovers_free_model_from_live_catalog_shape(self, urlopen):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                import json
+                return json.dumps({"data": [{
+                    "id": "example/free-coder",
+                    "pricing": {"promptTextTokens": "0", "completionTextTokens": "0"},
+                    "supported_endpoints": ["/v1/chat/completions"],
+                }]}).encode("utf-8")
+        urlopen.return_value = FakeResponse()
+        self.assertEqual(discover_free_pollinations_model(), "example/free-coder")
+
+    @patch("scripts.coding_agent.urllib.request.urlopen")
+    def test_discovery_fails_closed_when_no_free_model(self, urlopen):
+        class FakeResponse:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self):
+                import json
+                return json.dumps({"data": [{
+                    "id": "example/paid",
+                    "pricing": {"promptTextTokens": "0.0001", "completionTextTokens": "0.0002"},
+                    "supported_endpoints": ["/v1/chat/completions"],
+                }]}).encode("utf-8")
+        urlopen.return_value = FakeResponse()
+        with self.assertRaises(AgentError):
+            discover_free_pollinations_model()
 
     def test_rejects_unknown_provider_selection(self):
         with self.assertRaises(AgentError):
