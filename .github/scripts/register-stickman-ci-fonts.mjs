@@ -2,13 +2,16 @@
 // The B4 typography tests use the generic "sans-serif" family; relying on the
 // runner's implicit font fallback made their pixel-isolation checks fail.
 //
-// Resolve the renderer dependency relative to this file, not process.cwd().
-// Upstream tests spawn child Node processes from temporary directories, and
-// NODE_OPTIONS propagates this preload into those children.
+// Resolve the renderer dependency from its actual package directory. NODE_OPTIONS
+// propagates this preload into child processes whose cwd may be a temp directory.
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 
-const require = createRequire(import.meta.url);
+const rendererPackage = new URL(
+  '../../.agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/package.json',
+  import.meta.url,
+);
+const require = createRequire(rendererPackage);
 const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
 const fontPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 
