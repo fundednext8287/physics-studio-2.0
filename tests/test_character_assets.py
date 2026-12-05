@@ -35,6 +35,21 @@ class CharacterAssetTests(unittest.TestCase):
                     self.assertEqual(image.size, (520, 620))
                     self.assertIsNotNone(image.getchannel("A").getbbox())
 
+
+    def test_manifest_has_stable_identity_and_semantic_action_ids(self):
+        import json
+        from scripts.character_assets import CHARACTER_ACTIONS, CHARACTER_ID
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            generate_character_assets(root)
+            manifest = json.loads((root / "character_manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["character_id"], CHARACTER_ID)
+            self.assertEqual(set(manifest["actions"]), set(CHARACTER_ACTIONS))
+            for action_id, entry in CHARACTER_ACTIONS.items():
+                self.assertTrue(action_id)
+                self.assertTrue((root / entry["asset"]).is_file())
+            self.assertIn("Prototype", manifest["quality_note"])
+
     def test_backgrounds_are_landscape(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
