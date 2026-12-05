@@ -30,7 +30,8 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         captions = group_word_boundaries(phrases, 0, 0.12)
         self.assertEqual(len(captions), 2)
         self.assertLessEqual(max(len(c["text"]) for c in captions), 30)
-\n    def test_empty_boundaries(self):
+
+    def test_empty_boundaries(self):
         self.assertEqual(group_word_boundaries([],0,0.12),[])
 
 if __name__=="__main__": unittest.main()

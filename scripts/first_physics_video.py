@@ -176,7 +176,9 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         wav=temp/f"scene-{i:02d}.wav"
         _run(["ffmpeg","-y","-loglevel","error","-i",str(mp3),"-ar","48000","-ac","2",str(wav)])
         dur=_duration(wav); wavs.append(wav); durations.append(dur)
-        if not bounds:\n            estimated_captions=True\n            bounds=approximate_phrase_boundaries(narration,dur)
+        if not bounds:
+            estimated_captions=True
+            bounds=approximate_phrase_boundaries(narration,dur)
         for b in bounds:
             timed.append({"text":b.get("text",""),"offset":int(b.get("offset",0)),
                           "duration":int(b.get("duration",0)),"scene_offset":offset})
