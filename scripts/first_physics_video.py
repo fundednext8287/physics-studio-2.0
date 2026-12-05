@@ -73,6 +73,8 @@ def _draw_assets(directory: Path) -> None:
             d.line((x-55,224,x-90,350),fill=ink,width=12); d.line((x+55,224,x+92,345),fill=ink,width=12)
         d.line((x-35,390,x-55+lean//3,535),fill=ink,width=17); d.line((x+35,390,x+58+lean//3,535),fill=ink,width=17)
         d.line((x-55+lean//3,535,x-98,548),fill=orange,width=20); d.line((x+58+lean//3,535,x+105,548),fill=orange,width=20)
+        if lean:
+            im = im.rotate(-lean * 0.3, resample=Image.Resampling.BICUBIC, center=(260, 540))
         im.save(directory/name)
     character("student_idle.png")
     character("student_lean_back.png",-28,"surprised")
@@ -172,6 +174,10 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
           "keys":[{"t":0,"x":70},{"t":max(0.2,duration-0.25),"x":180 if index==2 else 100}]})
+    if index == 2:
+        layers.append({"type":"arrow","x":450,"y":520,"w":150,"color":"#C65B3E"})
+    if index == 6:
+        layers.append({"type":"arrow","x":740,"y":520,"w":150,"color":"#C65B3E"})
     if index==4: layers.append({"type":"image","path":"assets/inertia_card.png","x":90,"y":310,"w":560})
     if index==5:
         layers.extend([{"type":"image","path":"assets/law_card.png","x":80,"y":300,"w":600},
@@ -180,8 +186,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         layers.extend([{"type":"image","path":"assets/trolley.png","x":80,"y":360,"w":500},
                        {"type":"text","text":"SAME ACCELERATION","x":90,"y":300,"size":34,"bold":True}])
     if index==8:
-        layers.extend([{"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600},
-                       {"type":"text","text":"RESISTANCE TO CHANGE","x":80,"y":570,"w":1100,"size":38,"bold":True,"color":"#C65B3E"}])
+        layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
 
 async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
