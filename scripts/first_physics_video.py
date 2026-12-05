@@ -1,6 +1,6 @@
 """Build a review-only first Physics Short with the pinned Stickman B1 renderer."""
 from __future__ import annotations
-import argparse, asyncio, json, subprocess, wave
+import argparse, asyncio, json, re, subprocess, wave
 from pathlib import Path
 from typing import Any
 
@@ -100,16 +100,52 @@ def _draw_assets(directory: Path) -> None:
     card("law_card.png","NEWTON'S FIRST LAW",["Net external force = 0","Rest OR constant velocity"])
     card("takeaway_card.png","EXAM TAKEAWAY",["Inertia depends on mass","No separate SI unit"])
 
-async def _synthesize(text: str, voice: str, mp3: Path) -> list[dict[str, Any]]:
-    import edge_tts
-    boundaries=[]
-    with mp3.open("wb") as out:
-        async for chunk in edge_tts.Communicate(text, voice=voice, rate="+0%").stream():
-            if chunk.get("type") == "audio": out.write(chunk["data"])
-            elif chunk.get("type") == "WordBoundary":
-                data=chunk.get("data",chunk)
-                if isinstance(data,dict) and "offset" in data: boundaries.append(data)
-    return boundaries
+EDGE_TTS_UNAVAILABLE = False
+
+async def _synthesize(text: str, voice: str, mp3: Path) -> tuple[list[dict[str, Any]], str]:
+    global EDGE_TTS_UNAVAILABLE
+    if not EDGE_TTS_UNAVAILABLE:
+        import edge_tts
+        for attempt in range(2):
+            try:
+                boundaries=[]
+                with mp3.open("wb") as out:
+                    async for chunk in edge_tts.Communicate(text, voice=voice, rate="+0%").stream():
+                        if chunk.get("type") == "audio": out.write(chunk["data"])
+                        elif chunk.get("type") == "WordBoundary":
+                            data=chunk.get("data",chunk)
+                            if isinstance(data,dict) and "offset" in data: boundaries.append(data)
+                if mp3.stat().st_size > 1000:
+                    return boundaries, f"Edge TTS {voice}"
+            except Exception:
+                await asyncio.sleep(1 + attempt)
+        EDGE_TTS_UNAVAILABLE = True
+    # Free fallback: Google Translate TTS via gTTS. Its captions use measured
+    # audio duration with proportional phrase timing, never claimed word alignment.
+    from gtts import gTTS
+    gTTS(text=text, lang="en", tld="co.in", slow=False).save(str(mp3))
+    return [], "gTTS English-India fallback"
+
+def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, Any]]:
+    words = re.findall(r"\\S+", text)
+    groups, current = [], []
+    for word in words:
+        candidate = " ".join(current + [word])
+        if current and (len(current) >= 4 or len(candidate) > 30):
+            groups.append(current); current = []
+        current.append(word)
+    if current: groups.append(current)
+    total = max(1, sum(len(word) for word in words))
+    cursor = 0
+    result = []
+    for group in groups:
+        weight = sum(len(word) for word in group)
+        start = duration * cursor / total
+        cursor += weight
+        end = duration * cursor / total
+        result.append({"text":" ".join(group), "offset":int(start*10_000_000),
+                       "duration":max(1,int((end-start)*10_000_000))})
+    return result
 
 def _layers(index: int, title: str, pose: str, props: list[str], duration: float) -> list[dict[str, Any]]:
     layers=[
@@ -136,10 +172,10 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     temp=output/"tts_parts"; temp.mkdir(exist_ok=True)
     wavs=[]; durations=[]; timed=[]; offset=0.0
     for i,(narration,title,pose,purpose) in enumerate(SCENES,1):
-        mp3=temp/f"scene-{i:02d}.mp3"; bounds=await _synthesize(narration,voice,mp3)
+        mp3=temp/f"scene-{i:02d}.mp3"; bounds, backend=await _synthesize(narration,voice,mp3)
         wav=temp/f"scene-{i:02d}.wav"
         _run(["ffmpeg","-y","-loglevel","error","-i",str(mp3),"-ar","48000","-ac","2",str(wav)])
-        dur=_duration(wav); wavs.append(wav); durations.append(dur)
+        dur=_duration(wav); wavs.append(wav); durations.append(dur)\n        if not bounds: bounds=approximate_phrase_boundaries(narration,dur)
         for b in bounds:
             timed.append({"text":b.get("text",""),"offset":int(b.get("offset",0)),
                           "duration":int(b.get("duration",0)),"scene_offset":offset})
@@ -185,7 +221,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
       f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. Timing is from the generated WAV, not a word-count estimate."]
     (output/"script.md").write_text("\\n".join(script),encoding="utf-8")
     (output/"measured-duration.txt").write_text(f"{total:.2f}",encoding="utf-8")
-    report={"voice":voice,"narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
+    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"edge_word_boundaries" if backend.startswith("Edge TTS") else "estimated_phrases_from_measured_audio",\n      "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
       "caption_count":len(captions),"scene_count":len(shots),"quality_status":"technical_candidate_only",
       "visual_audio_review":"not_performed","gemini_api_used":False}
     (output/"build-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")

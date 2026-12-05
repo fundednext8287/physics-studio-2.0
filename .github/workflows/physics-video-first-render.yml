@@ -32,7 +32,7 @@ jobs:
           python-version: "3.11"
       - name: Install TTS and drawing dependencies
         run: |
-          python -m pip install --disable-pip-version-check edge-tts Pillow
+          python -m pip install --disable-pip-version-check edge-tts gTTS Pillow
           python -m unittest tests.test_first_physics_video -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
