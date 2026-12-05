@@ -116,6 +116,20 @@ def draw_background(path: Path, kind: str) -> None:
             d.text((100, 105), "MASS & INERTIA LAB", font=_font(34), fill="#278A91")
     im.save(path)
 
+CHARACTER_ID = "physics_student_teal_hoodie_v1"
+
+# Stable semantic IDs are consumed by scripts and tests; filenames are an implementation detail.
+CHARACTER_ACTIONS = {
+    "idle": {"asset": "student_idle.png", "expression": "smile", "action": "neutral"},
+    "recoil_surprised": {"asset": "student_lean_back.png", "expression": "surprised", "action": "hands_up"},
+    "question_confused": {"asset": "student_confused.png", "expression": "confused", "action": "point"},
+    "explain_point": {"asset": "student_explaining.png", "expression": "smile", "action": "point"},
+    "lean_forward": {"asset": "student_lean_forward.png", "expression": "surprised", "action": "hands_up"},
+    "push_object": {"asset": "student_push.png", "expression": "smile", "action": "push"},
+    "celebrate": {"asset": "student_smile.png", "expression": "smile", "action": "point"},
+    "seatbelt_restrained": {"asset": "student_seatbelt.png", "expression": "surprised", "action": "hands_up"},
+}
+
 def generate_character_assets(directory: Path) -> list[Path]:
     directory.mkdir(parents=True, exist_ok=True)
     poses = [

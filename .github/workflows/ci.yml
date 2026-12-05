@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, quality/voice-script-v2, visual/character-system-v1]
+    branches: [main, quality/voice-script-v2, 'visual/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'visual/**']
 
 permissions:
   contents: read
