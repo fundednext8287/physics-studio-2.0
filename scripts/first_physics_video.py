@@ -230,7 +230,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
         "captions": captions, "shots": shots, "sfx": [],
         "ambience": [{
-            "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total, 3),
+            "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total - 0.001, 3),
             "gain": 0.08, "offset": 0, "loop": True, "fadeIn": 1.0, "fadeOut": 2.0,
         }],
         "reference_review": {
