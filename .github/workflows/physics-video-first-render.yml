@@ -63,6 +63,6 @@ jobs:
         with:
           name: physics-class9-newtons-first-law-first-render
           path: |
-            \${{ runner.temp }}/physics-first-video/
+            ${{ runner.temp }}/physics-first-video/
           if-no-files-found: error
           retention-days: 14
