@@ -1,5 +1,5 @@
 import unittest
-from scripts.first_physics_video import approximate_phrase_boundaries, group_word_boundaries
+from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, approximate_phrase_boundaries, group_word_boundaries)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -33,5 +33,23 @@ class FirstPhysicsVideoTests(unittest.TestCase):
 
     def test_empty_boundaries(self):
         self.assertEqual(group_word_boundaries([],0,0.12),[])
+
+    def test_script_has_a_visual_action_for_every_scene(self):
+        self.assertEqual(len(SCENES), 8)
+        self.assertEqual(len(SCENE_VISUALS), len(SCENES))
+        self.assertTrue(all(text.strip() for text in SCENE_VISUALS))
+
+    def test_voiceover_default_is_faster_than_original_baseline(self):
+        self.assertEqual(VOICE_RATE, "+8%")
+
+    def test_newtons_first_law_is_stated_with_zero_net_force(self):
+        law = SCENES[4][0].lower()
+        self.assertIn("net external force zero", law)
+        self.assertIn("constant velocity", law)
+
+    def test_inertia_is_not_described_as_rest_only(self):
+        concept = SCENES[3][0].lower()
+        self.assertIn("rest ho ya motion", concept)
+        self.assertIn("inertia", concept)
 
 if __name__=="__main__": unittest.main()

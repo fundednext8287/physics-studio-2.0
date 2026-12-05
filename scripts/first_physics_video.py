@@ -6,15 +6,26 @@ from typing import Any
 
 VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
+VOICE_RATE = "+8%"
 SCENES = [
- ("Socho, bus rest par khadi hai.", "BUS AT REST", "student_idle.png", "hook"),
- ("Bus accelerate karti hai; tumhara body peeche jhukta hai.", "BUS ACCELERATES", "student_lean_back.png", "story"),
- ("Kya koi force tumhe peeche kheench rahi hai? Nahi.", "INVISIBLE FORCE?", "student_confused.png", "interaction"),
- ("Body rest maintain karna chahta hai. Is tendency ko inertia kehte hain.", "THIS IS INERTIA", "student_explaining.png", "concept"),
- ("Newton's First Law: net external force zero ho, object rest mein rahega ya constant velocity se straight line mein move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
- ("Bus rukti hai, tumhara body aage badhta rehta hai. Motion change karne ke liye net force chahiye.", "BUS STOPS", "student_lean_forward.png", "example"),
- ("Same conditions mein, loaded trolley ko same acceleration dene ke liye zyada force chahiye. Mass aur inertia dono zyada.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
- ("Exam takeaway: inertia is resistance to change in motion. It depends on mass; no separate SI unit.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
+ ("School bus ruki hai. Bus achanak aage badhti hai—and tum peeche jhukte ho! Kyun?", "WHY DO YOU LURCH?", "student_idle.png", "hook"),
+ ("Bus aage accelerate karti hai, par tumhara body turant uski speed nahi pakadta. Bus ke relative tum peeche shift hote ho.", "BUS ACCELERATES", "student_lean_back.png", "story"),
+ ("Quick prediction: kya koi force tumhe peeche kheenchti hai? Socho... Nahi. Body apni purani velocity maintain karta hai.", "PREDICT: A FORCE?", "student_confused.png", "interaction"),
+ ("Motion ki state change hone ka virodh inertia hai—rest ho ya motion, dono.", "THIS IS INERTIA", "student_explaining.png", "concept"),
+ ("Newton's First Law: net external force zero ho, object rest mein rahega ya straight line mein constant velocity se move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
+ ("Bus brake lagati hai; tumhara body aage move karta rehta hai. Seat belt tumhe slow karne ke liye external force lagati hai.", "WHEN THE BUS BRAKES", "student_lean_forward.png", "example"),
+ ("Same push par heavier trolley ki acceleration kam hoti hai. Same acceleration ke liye zyada force chahiye: mass zyada, inertia zyada.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
+ ("Exam recap: inertia resists change in motion. Mass iska measure hai; inertia ka separate SI unit nahi.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
+]
+SCENE_VISUALS = [
+ "Wide establishing shot: a school bus is stationary at a stop; the student stands relaxed beside the doorway.",
+ "The bus moves forward while the student appears to lag relative to the bus; add a clear forward-motion arrow to the bus, not a backward force arrow on the student.",
+ "Hold on the student's questioning expression; show a prediction prompt, then cross out the misleading backward-force arrow.",
+ "Show a before/after motion-state card: REST or CONSTANT VELOCITY; the student points to the word INERTIA.",
+ "Display the law in two readable lines; show a straight path with equal velocity arrows and a separate resting-object icon.",
+ "The bus visibly slows; the student's upper body moves forward relative to the bus, then a seat-belt graphic restrains the motion.",
+ "Compare two trolleys under the same push; the heavier trolley gains less acceleration. Label the comparison qualitative, not to scale.",
+ "Finish on a clean recap card: inertia, mass as its measure, and no separate SI unit for inertia.",
 ]
 
 def _run(cmd: list[str]) -> str:
@@ -106,7 +117,7 @@ def _draw_assets(directory: Path) -> None:
 
 EDGE_TTS_UNAVAILABLE = False
 
-async def _synthesize(text: str, voice: str, mp3: Path) -> tuple[list[dict[str, Any]], str]:
+async def _synthesize(text: str, voice: str, mp3: Path, rate: str = VOICE_RATE) -> tuple[list[dict[str, Any]], str]:
     global EDGE_TTS_UNAVAILABLE
     if not EDGE_TTS_UNAVAILABLE:
         import edge_tts
@@ -114,7 +125,7 @@ async def _synthesize(text: str, voice: str, mp3: Path) -> tuple[list[dict[str, 
             try:
                 boundaries=[]
                 with mp3.open("wb") as out:
-                    async for chunk in edge_tts.Communicate(text, voice=voice, rate="+0%").stream():
+                    async for chunk in edge_tts.Communicate(text, voice=voice, rate=rate).stream():
                         if chunk.get("type") == "audio": out.write(chunk["data"])
                         elif chunk.get("type") == "WordBoundary":
                             data=chunk.get("data",chunk)
@@ -165,9 +176,9 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         "The student settles into the final exam takeaway pose.",
     ]
     layers=[
-      {"type":"text","text":title,"x":70,"y":110,"w":1120,"size":54,"bold":True,"color":"#263B52"},
+      {"type":"text","text":title,"x":70,"y":42,"w":1120,"size":44,"bold":True,"color":"#263B52"},
       {"type":"image","id":f"student-scene-{index}","path":f"assets/{pose}",
-       "x":720 if index not in (6,7) else 610,"y":95,"w":380,
+       "x":760,"y":155,"w":330,
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
        "keys":[{"t":0,"angle":0},{"t":max(0.1,round(duration,3)-0.02),"angle":angle_targets[index-1]}]},
     ]
@@ -189,7 +200,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
 
-async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
+async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     assets = output / "assets"
     _draw_assets(assets)
@@ -204,7 +215,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     # One synthesis request avoids repeated service handshakes and rate limits.
     full_text = " ".join(scene[0] for scene in SCENES)
     mp3 = output / "narration.mp3"
-    boundaries, backend = await _synthesize(full_text, voice, mp3)
+    boundaries, backend = await _synthesize(full_text, voice, mp3, rate)
     narration = output / "narration.wav"
     _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
           "-ar", "48000", "-ac", "2", str(narration)])
@@ -216,7 +227,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     durations[-1] = audio_sec - sum(durations[:-1])
 
     captions: list[dict[str, Any]] = []
-    estimated_captions = not boundaries or len(boundaries) < total_words - 2
+    estimated_captions = not boundaries or len(boundaries) != total_words
     cursor = 0.0
     word_cursor = 0
     for scene, duration, word_count in zip(SCENES, durations, scene_weights):
@@ -281,7 +292,8 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         "## Scene-by-scene narration",
     ]
     for i, (narration_text, title, _, _) in enumerate(SCENES, 1):
-        script += [f"### Scene {i}: {title}", "", narration_text, ""]
+        script += [f"### Scene {i}: {title}", "", "**Narration:** " + narration_text,
+                   "", "**Visual direction:** " + SCENE_VISUALS[i - 1], ""]
     script += [
         "## Exam takeaway", "",
         "Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.", "",
@@ -291,7 +303,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     (output / "script.md").write_text("\n".join(script), encoding="utf-8")
     (output / "measured-duration.txt").write_text(f"{total:.2f}", encoding="utf-8")
     report = {
-        "voice_backend": backend, "requested_voice": voice,
+        "voice_backend": backend, "requested_voice": voice, "voice_rate": rate,
         "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
@@ -305,8 +317,11 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-dir",type=Path,required=True)
     parser.add_argument("--voice",default=VOICE)
+    parser.add_argument("--rate",default=VOICE_RATE, help="Edge TTS speaking-rate adjustment, e.g. +8% or +12%")
     args=parser.parse_args()
-    print(json.dumps(asyncio.run(build(args.output_dir.resolve(),args.voice)),indent=2))
+    if not re.fullmatch(r"[+-]\\d{1,2}%", args.rate):
+        parser.error("--rate must look like +8% or -5%")
+    print(json.dumps(asyncio.run(build(args.output_dir.resolve(),args.voice,args.rate)),indent=2))
     return 0
 
 if __name__=="__main__": raise SystemExit(main())

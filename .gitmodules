@@ -1,3 +1,0 @@
-[submodule ".agents/skills/directing-stickman-videos/upstream"]
-	path = .agents/skills/directing-stickman-videos/upstream
-	url = https://github.com/kaomei/stickman-video-director.git
