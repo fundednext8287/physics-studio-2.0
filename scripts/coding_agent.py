@@ -54,7 +54,8 @@ def tracked_context(repo: Path, task: str = "") -> str:
         script_path = repo / ".agents/skills/video-scriptwriter/SKILL.md"
         if not script_path.is_file():
             raise AgentError("Physics scriptwriter skill is not installed in this checkout. Missing: " + str(script_path.relative_to(repo)))
-        block = f"\\n===== Physics Studio video scriptwriter skill: {script_path.relative_to(repo)} =====\\n{script_path.read_text(encoding=\"utf-8\")}\\n"
+        script_content = script_path.read_text(encoding="utf-8")
+        block = f"\n===== Physics Studio video scriptwriter skill: {script_path.relative_to(repo)} =====\n{script_content}\n"
         if used + len(block) > context_limit:
             raise AgentError(f"Installed scriptwriter skill context exceeds the {context_limit}-character limit.")
         chunks.append(block)
