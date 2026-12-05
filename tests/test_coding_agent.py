@@ -2,6 +2,9 @@ import io
 import json
 import unittest
 import urllib.error
+import subprocess
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from scripts.coding_agent import (
@@ -14,6 +17,7 @@ from scripts.coding_agent import (
     _catalog_diagnostic,
     discover_free_pollinations_model,
     _gemini_request,
+    tracked_context,
 )
 
 
@@ -264,6 +268,52 @@ diff --git a/a b/a""",
                 "task", "context", gemini_key="g-key", pollinations_key="p-key",
                 provider_mode="unknown",
             )
+
+
+    def test_video_task_loads_official_stickman_skill_context(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            files = {
+                ".agents/skills/directing-stickman-videos/SKILL.md": "Physics Studio wrapper",
+                ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/SKILL.md": "Official upstream instructions",
+                ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/references/autopilot.md": "Code Engine contract",
+                ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/references/autopilot-runtime.md": "Runtime manifest contract",
+                ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/references/b1-minimal-handdrawn.md": "B1 style guide",
+                ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/scripts/autopilot.mjs": "CLI entrypoint",
+                "src/example.py": "project implementation",
+            }
+            for name, content in files.items():
+                path = repo / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
+            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\n", stderr="")
+            with patch("scripts.coding_agent._run", return_value=completed):
+                context = tracked_context(repo, task="Build a stickman Physics explainer video")
+            for expected in (
+                "Physics Studio wrapper", "Official upstream instructions",
+                "Code Engine contract", "Runtime manifest contract",
+                "B1 style guide", "CLI entrypoint", "project implementation",
+            ):
+                self.assertIn(expected, context)
+
+    def test_non_video_task_does_not_require_or_load_stickman_submodule(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            source = repo / "src/example.py"
+            source.parent.mkdir(parents=True)
+            source.write_text("plain project source", encoding="utf-8")
+            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="src/example.py\n", stderr="")
+            with patch("scripts.coding_agent._run", return_value=completed):
+                context = tracked_context(repo, task="Fix a kinematics calculation")
+            self.assertIn("plain project source", context)
+            self.assertNotIn("Official Stickman Video Director skill", context)
+
+    def test_video_task_fails_clearly_when_skill_submodule_is_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with patch("scripts.coding_agent._run") as run:
+                with self.assertRaisesRegex(AgentError, "git submodule update --init --recursive"):
+                    tracked_context(Path(temp), task="Render a stickman animation")
+                run.assert_not_called()
 
 
 if __name__ == "__main__":

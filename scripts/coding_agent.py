@@ -22,6 +22,8 @@ POLLINATIONS_TEXT_MODELS_URL = "https://gen.pollinations.ai/text/models?reliabil
 REQUIRED_FREE_PRICE_FIELDS = ("promptTextTokens", "completionTextTokens")
 ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
 MAX_CONTEXT_CHARS = 90_000
+MAX_VIDEO_CONTEXT_CHARS = 180_000
+VIDEO_TASK_PATTERN = re.compile(r"\b(stickman|stick figure|video|animation|storyboard|renderer|rendering)\b", re.IGNORECASE)
 MAX_RETRIES = 3
 
 
@@ -39,15 +41,48 @@ def _run(command: list[str], *, check: bool = True) -> subprocess.CompletedProce
     return result
 
 
-def tracked_context(repo: Path) -> str:
+def tracked_context(repo: Path, task: str = "") -> str:
+    """Load repository context and the installed video-director skill when relevant."""
+    is_video_task = bool(VIDEO_TASK_PATTERN.search(task))
+    context_limit = MAX_VIDEO_CONTEXT_CHARS if is_video_task else MAX_CONTEXT_CHARS
+    chunks: list[str] = []
+    used = 0
+
+    if is_video_task:
+        skill_root = repo / ".agents/skills/directing-stickman-videos"
+        upstream_root = skill_root / "upstream/skills/directing-stickman-videos"
+        skill_files = (
+            (skill_root / "SKILL.md", "Physics Studio skill wrapper"),
+            (upstream_root / "SKILL.md", "Official Stickman Video Director skill"),
+            (upstream_root / "references/autopilot.md", "Stickman Code Engine production contract"),
+            (upstream_root / "references/autopilot-runtime.md", "Stickman runtime and project manifest"),
+            (upstream_root / "references/b1-minimal-handdrawn.md", "B1 minimal hand-drawn style"),
+            (upstream_root / "scripts/autopilot.mjs", "Stickman runtime CLI"),
+        )
+        missing = [str(path.relative_to(repo)) for path, _ in skill_files if not path.is_file()]
+        if missing:
+            raise AgentError(
+                "Stickman Video Director is not initialized in this checkout. "
+                "Missing: " + ", ".join(missing) +
+                ". Check out the repository with submodules enabled or run "
+                "'git submodule update --init --recursive'."
+            )
+        for path, label in skill_files:
+            content = path.read_text(encoding="utf-8")
+            block = f"\n===== {label}: {path.relative_to(repo)} =====\n{content}\n"
+            if used + len(block) > context_limit:
+                raise AgentError(
+                    f"Installed Stickman skill context exceeds the {context_limit}-character limit."
+                )
+            chunks.append(block)
+            used += len(block)
+
     tracked = _run(["git", "ls-files"], check=True).stdout.splitlines()
     selected = [
         name for name in tracked
         if name.startswith(ALLOWED_PREFIXES)
         and not name.endswith((".png", ".jpg", ".jpeg", ".mp4", ".pdf", ".zip"))
     ]
-    chunks: list[str] = []
-    used = 0
     for name in selected:
         path = repo / name
         if not path.is_file():
@@ -57,12 +92,11 @@ def tracked_context(repo: Path) -> str:
         except (UnicodeDecodeError, OSError):
             continue
         block = f"\n===== {name} =====\n{content}\n"
-        if used + len(block) > MAX_CONTEXT_CHARS:
-            break
+        if used + len(block) > context_limit:
+            continue
         chunks.append(block)
         used += len(block)
     return "".join(chunks)
-
 
 def extract_json_object(raw: str) -> dict[str, Any]:
     """Parse a JSON object, tolerating fences and literal controls inside strings."""
@@ -520,7 +554,7 @@ def main() -> int:
     pollinations_model = os.environ.get("POLLINATIONS_MODEL", DEFAULT_POLLINATIONS_MODEL).strip()
     summary, patch, provider = generate_proposal(
         args.task,
-        tracked_context(repo),
+        tracked_context(repo, task=args.task),
         gemini_key=gemini_key,
         pollinations_key=pollinations_key,
         gemini_model=model,
