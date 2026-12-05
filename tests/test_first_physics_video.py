@@ -23,7 +23,8 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertEqual(phrases[0]["offset"], 0)
         total = sum(item["duration"] for item in phrases)
         self.assertAlmostEqual(total / 10_000_000, 12.0, places=5)
-\n    def test_empty_boundaries(self):
+
+    def test_empty_boundaries(self):
         self.assertEqual(group_word_boundaries([],0,0.12),[])
 
 if __name__=="__main__": unittest.main()
