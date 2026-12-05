@@ -328,9 +328,13 @@ diff --git a/a b/a""",
 
     def test_video_task_fails_clearly_when_skill_submodule_is_missing(self):
         with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            script_skill = repo / ".agents/skills/video-scriptwriter/SKILL.md"
+            script_skill.parent.mkdir(parents=True)
+            script_skill.write_text("Physics scriptwriter skill", encoding="utf-8")
             with patch("scripts.coding_agent._run") as run:
                 with self.assertRaisesRegex(AgentError, "git submodule update --init --recursive"):
-                    tracked_context(Path(temp), task="Render a stickman animation")
+                    tracked_context(repo, task="Render a stickman animation")
                 run.assert_not_called()
 
 
