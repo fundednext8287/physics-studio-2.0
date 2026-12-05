@@ -3,7 +3,10 @@ from __future__ import annotations
 import argparse, asyncio, json, re, shutil, subprocess, wave
 from pathlib import Path
 from typing import Any
-from scripts.character_assets import generate_character_assets
+if __package__:
+    from .character_assets import generate_character_assets
+else:
+    from character_assets import generate_character_assets
 
 VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
