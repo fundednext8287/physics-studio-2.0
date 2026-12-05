@@ -38,7 +38,7 @@ def group_word_boundaries(boundaries: list[dict[str, Any]], offset: float, lead:
         if not token: continue
         group.append(item)
         phrase = " ".join(str(x["text"]).strip() for x in group)
-        if len(group) >= 4 or len(phrase) >= 31 or token.endswith((".", "?", "!", ",", ";", ":")): flush()
+        if len(group) >= 4 or len(phrase) >= 31 or token.endswith((".", "?", "!", ";", ":")): flush()
     flush()
     return result
 
