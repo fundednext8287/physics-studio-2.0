@@ -16,14 +16,12 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertAlmostEqual(result[0]["end"],4.92)
         self.assertEqual(result[1]["text"],"bus rest")
 
-
     def test_fallback_phrase_timing_uses_measured_audio_span(self):
         phrases = approximate_phrase_boundaries("one two three four five six", 12.0)
         self.assertEqual(len(phrases), 2)
         self.assertEqual(phrases[0]["offset"], 0)
         total = sum(item["duration"] for item in phrases)
         self.assertAlmostEqual(total / 10_000_000, 12.0, places=5)
-
 
     def test_estimated_phrases_remain_separate_caption_cues(self):
         phrases = approximate_phrase_boundaries("one two three four five six", 12.0)
@@ -49,7 +47,9 @@ class FirstPhysicsVideoTests(unittest.TestCase):
 
     def test_inertia_is_not_described_as_rest_only(self):
         concept = SCENES[3][0].lower()
-        self.assertIn("rest ho ya motion", concept)
         self.assertIn("inertia", concept)
+        self.assertIn("rest", concept)
+        self.assertIn("motion", concept)
+        self.assertIn("dono mein", concept)
 
-if __name__=="__main__": unittest.main()
+if __name__== "__main__": unittest.main()
