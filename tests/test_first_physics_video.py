@@ -1,5 +1,5 @@
 import unittest
-from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, approximate_phrase_boundaries, group_word_boundaries)
+from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -36,6 +36,18 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertEqual(len(SCENES), 8)
         self.assertEqual(len(SCENE_VISUALS), len(SCENES))
         self.assertTrue(all(text.strip() for text in SCENE_VISUALS))
+
+    def test_braking_scene_contains_a_seatbelt_visual(self):
+        layers = _layers(6, "WHEN THE BUS BRAKES", "student_lean_forward.png", [], 8.0)
+        image_paths = [layer.get("path") for layer in layers if layer.get("type") == "image"]
+        self.assertIn("assets/seatbelt_overlay.png", image_paths)
+
+    def test_trolley_scene_compares_different_accelerations_under_same_push(self):
+        layers = _layers(7, "MORE MASS, MORE INERTIA", "student_push.png", [], 7.0)
+        image_paths = [layer.get("path") for layer in layers if layer.get("type") == "image"]
+        texts = [layer.get("text", "") for layer in layers if layer.get("type") == "text"]
+        self.assertIn("assets/trolley_comparison.png", image_paths)
+        self.assertIn("SAME PUSH / DIFFERENT ACCELERATION", texts)
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
