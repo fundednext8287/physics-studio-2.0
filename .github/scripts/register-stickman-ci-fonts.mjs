@@ -1,9 +1,6 @@
-// Give the upstream canvas tests a deterministic font on hosted Linux runners.
-// The B4 typography tests use the generic "sans-serif" family; relying on the
-// runner's implicit font fallback made their pixel-isolation checks fail.
-//
-// Resolve the renderer dependency from its actual package directory. NODE_OPTIONS
-// propagates this preload into child processes whose cwd may be a temp directory.
+// Give the upstream canvas tests deterministic, locally installed font faces.
+// Register regular and bold condensed DejaVu Sans under the generic family so
+// canvas uses stable glyph metrics in both parent and spawned test processes.
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 
@@ -13,13 +10,18 @@ const rendererPackage = new URL(
 );
 const require = createRequire(rendererPackage);
 const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
-const fontPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
+const fontPaths = [
+  '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed.ttf',
+  '/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf',
+];
 
-if (!existsSync(fontPath)) {
-  throw new Error(`Required deterministic CI font is missing: ${fontPath}`);
-}
-if (!GlobalFonts.registerFromPath(fontPath, 'sans-serif')) {
-  throw new Error(`Could not register deterministic CI font: ${fontPath}`);
+for (const fontPath of fontPaths) {
+  if (!existsSync(fontPath)) {
+    throw new Error(`Required deterministic CI font is missing: ${fontPath}`);
+  }
+  if (!GlobalFonts.registerFromPath(fontPath, 'sans-serif')) {
+    throw new Error(`Could not register deterministic CI font: ${fontPath}`);
+  }
 }
 
 const canvas = createCanvas(320, 96);
@@ -37,4 +39,4 @@ if (visiblePixels < 100) {
   throw new Error(`Registered CI font produced too few visible pixels: ${visiblePixels}`);
 }
 // Keep diagnostics off stdout: upstream tests parse child-process stdout as JSON.
-console.error(`Registered DejaVu Sans for deterministic B4 text tests (${visiblePixels} visible pixels).`);
+console.error(`Registered DejaVu Sans Condensed regular/bold for deterministic B4 text tests (${visiblePixels} visible pixels).`);
