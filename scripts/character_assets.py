@@ -102,7 +102,7 @@ def draw_background(path: Path, kind: str) -> None:
             d.rectangle((270, 545, 315, 700), fill="#604A3C")
             d.rectangle((965, 545, 1010, 700), fill="#604A3C")
         else:
-        d.rectangle((90, 70, 1190, 440), fill="#FFFDF5", outline="#536A70", width=12)
+            d.rectangle((90, 70, 1190, 440), fill="#FFFDF5", outline="#536A70", width=12)
             d.text((140, 95), "PHYSICS CLASS", font=_font(36), fill="#278A91")
             d.line((140, 170, 1110, 170), fill="#B8C7C4", width=5)
     elif kind in ("lab", "trolley_lab"):
@@ -112,8 +112,8 @@ def draw_background(path: Path, kind: str) -> None:
             for sx in (180, 500, 820, 1120):
                 d.line((sx, 355, sx, 415), fill="#879994", width=7)
         else:
-        d.rounded_rectangle((65, 80, 1215, 430), radius=28, fill="#FAF8EF", outline="#AEBBB4", width=7)
-        d.text((100, 105), "MASS & INERTIA LAB", font=_font(34), fill="#278A91")
+            d.rounded_rectangle((65, 80, 1215, 430), radius=28, fill="#FAF8EF", outline="#AEBBB4", width=7)
+            d.text((100, 105), "MASS & INERTIA LAB", font=_font(34), fill="#278A91")
     im.save(path)
 
 def generate_character_assets(directory: Path) -> list[Path]:
