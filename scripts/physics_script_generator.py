@@ -22,11 +22,30 @@ FORMATS = {"short": 60, "long": 300}
 CLASSES = {f"Class {n}" for n in range(8, 13)}
 
 
+def _load_scriptwriter_guidance() -> str:
+    """Load the repository's reusable Physics Scriptwriter skill instructions."""
+    skill_path = Path(__file__).resolve().parents[1] / ".agents" / "skills" / "physics-scriptwriter" / "SKILL.md"
+    try:
+        return skill_path.read_text(encoding="utf-8")
+    except OSError:
+        # Keep standalone/local generator use functional if the skill folder is omitted.
+        return (
+            "Write accurate, class-appropriate Hinglish Physics lessons with a curiosity hook, "
+            "one coherent everyday story, a student interaction, clear formulas and SI units, "
+            "specific observable scene actions, and a concise exam takeaway. Never invent facts "
+            "or renderer-specific asset IDs."
+        )
+
+
 def build_script_prompt(grade: str, topic: str, video_format: str) -> str:
     if video_format not in FORMATS:
         raise AgentError("Format must be short (60s) or long (300s).")
     duration = FORMATS[video_format]
+    skill_guidance = _load_scriptwriter_guidance()
     return f"""You are an expert CBSE/HBSE/NCERT-aligned Physics teacher and engaging Hinglish educational storyteller.
+
+PROJECT SCRIPTWRITER SKILL (follow these rules in addition to the schema below):
+{skill_guidance}
 Create one original, ready-to-record YouTube video script.
 
 CLASS: {grade}
