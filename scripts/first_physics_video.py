@@ -8,14 +8,14 @@ VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
 VOICE_RATE = "+8%"
 SCENES = [
- ("School bus ruki hai. Bus achanak aage badhti hai—and tum peeche jhukte ho! Kyun?", "WHY DO YOU LURCH?", "student_idle.png", "hook"),
- ("Bus aage accelerate karti hai, par tumhara body turant uski speed nahi pakadta. Bus ke relative tum peeche shift hote ho.", "BUS ACCELERATES", "student_lean_back.png", "story"),
- ("Quick prediction: kya koi force tumhe peeche kheenchti hai? Socho... Nahi. Body apni purani velocity maintain karta hai.", "PREDICT: A FORCE?", "student_confused.png", "interaction"),
- ("Motion ki state change hone ka virodh inertia hai—rest ho ya motion, dono.", "THIS IS INERTIA", "student_explaining.png", "concept"),
- ("Newton's First Law: net external force zero ho, object rest mein rahega ya straight line mein constant velocity se move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
- ("Bus brake lagati hai; tumhara body aage move karta rehta hai. Seat belt tumhe slow karne ke liye external force lagati hai.", "WHEN THE BUS BRAKES", "student_lean_forward.png", "example"),
- ("Same push par heavier trolley ki acceleration kam hoti hai. Same acceleration ke liye zyada force chahiye: mass zyada, inertia zyada.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
- ("Exam recap: inertia resists change in motion. Mass iska measure hai; inertia ka separate SI unit nahi.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
+ ("Bus achanak start hoti hai—and tum peeche jhukte ho! Aisa kyun?", "WHY DO YOU LURCH?", "student_idle.png", "hook"),
+ ("Bus aage badhti hai, tumhara body purani state maintain karta hai. Isliye peeche jhukte ho.", "BUS ACCELERATES", "student_lean_back.png", "story"),
+ ("Socho: kya koi force tumhe peeche kheenchti hai? Nahi! Body motion maintain karta hai.", "PREDICT: A FORCE?", "student_confused.png", "interaction"),
+ ("Motion ki state change ka virodh inertia hai—rest aur motion, dono mein.", "THIS IS INERTIA", "student_explaining.png", "concept"),
+ ("Newton's First Law: net external force zero ho, object rest ya constant velocity mein rahega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
+ ("Bus brake lagati hai, body aage badhta rehta hai. Seat belt external force se rokta hai.", "WHEN THE BUS BRAKES", "student_lean_forward.png", "example"),
+ ("Same push par heavier trolley kam accelerate karti hai. Zyada mass, zyada inertia.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
+ ("Exam recap: inertia motion change ka virodh hai. Mass iska measure hai; separate SI unit nahi.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
 ]
 SCENE_VISUALS = [
  "Wide establishing shot: a school bus is stationary at a stop; the student stands relaxed beside the doorway.",
