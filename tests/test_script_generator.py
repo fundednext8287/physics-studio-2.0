@@ -47,6 +47,10 @@ class ScriptGeneratorTests(unittest.TestCase):
         self.assertIn("non-negative", prompt)
         self.assertIn("change in position", prompt)
         self.assertIn("300 seconds", prompt)
+        self.assertIn("PROJECT SCRIPTWRITER SKILL", prompt)
+        self.assertIn("Cold-open hook", prompt)
+        self.assertIn("0–3 characters", prompt)
+        self.assertIn("Do not invent renderer-specific", prompt)
 
     def test_one_dimensional_prompt_requires_straight_path_visuals(self):
         prompt = build_script_prompt("Class 11", "Motion in a Straight Line", "short")
