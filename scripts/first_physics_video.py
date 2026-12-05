@@ -127,7 +127,7 @@ async def _synthesize(text: str, voice: str, mp3: Path) -> tuple[list[dict[str, 
     return [], "gTTS English-India fallback"
 
 def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, Any]]:
-    words = re.findall(r"\\S+", text)
+    words = re.findall(r"\S+", text)
     groups, current = [], []
     for word in words:
         candidate = " ".join(current + [word])
@@ -220,8 +220,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     for i,(n,title,_,_) in enumerate(SCENES,1): script += [f"### Scene {i}: {title}","",n,""]
     script += ["## Exam takeaway","","Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.","",
       f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. Timing is from the generated WAV, not a word-count estimate."]
-    (output/"script.md").write_text("\
-".join(script),encoding="utf-8")
+    (output/"script.md").write_text("\n".join(script),encoding="utf-8")
     (output/"measured-duration.txt").write_text(f"{total:.2f}",encoding="utf-8")
     report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"edge_word_boundaries" if backend.startswith("Edge TTS") else "estimated_phrases_from_measured_audio",
       "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
