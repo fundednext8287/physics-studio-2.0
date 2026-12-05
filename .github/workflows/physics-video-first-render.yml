@@ -5,9 +5,12 @@ on:
     branches:
       - "video-render/**"
       - "quality/**"
+      - "visual/**"
     paths:
       - "scripts/first_physics_video.py"
       - "tests/test_first_physics_video.py"
+      - "tests/test_character_assets.py"
+      - "scripts/character_assets.py"
       - ".github/workflows/physics-video-first-render.yml"
   workflow_dispatch:
 

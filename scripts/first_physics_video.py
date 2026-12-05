@@ -3,6 +3,10 @@ from __future__ import annotations
 import argparse, asyncio, json, re, shutil, subprocess, wave
 from pathlib import Path
 from typing import Any
+if __package__:
+    from .character_assets import generate_character_assets
+else:
+    from character_assets import generate_character_assets
 
 VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
@@ -140,6 +144,8 @@ def _draw_assets(directory: Path) -> None:
     card("inertia_card.png","INERTIA",["Resistance to change in motion"])
     card("law_card.png","NEWTON'S FIRST LAW",["Net external force = 0","Rest OR constant velocity"])
     card("takeaway_card.png","EXAM TAKEAWAY",["Inertia depends on mass","No separate SI unit"])
+    # Replace placeholder poses with the consistent illustrated mascot and create scene settings.
+    generate_character_assets(directory)
 
 EDGE_TTS_UNAVAILABLE = False
 
@@ -176,7 +182,8 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
         if current and (len(current) >= 4 or len(candidate) > 30):
             groups.append(current); current = []
         current.append(word)
-    if current: groups.append(current)
+    if current:
+        groups.append(current)
     total = max(1, sum(len(word) for word in words))
     cursor = 0
     result = []
@@ -201,8 +208,10 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         "The student leans into the loaded trolley push.",
         "The student settles into the final exam takeaway pose.",
     ]
+    background_names = ["background_hook.png","background_story.png","background_interaction.png","background_concept.png","background_law.png","background_braking.png","background_trolley.png","background_exam.png"]
     layers=[
-      {"type":"text","text":title,"x":70,"y":42,"w":1120,"size":44,"bold":True,"color":"#263B52"},
+      {"type":"image","path":"assets/" + background_names[index-1],"x":0,"y":0,"w":1280},
+      {"type":"text","text":title,"x":70,"y":18,"w":1120,"size":38,"bold":True,"color":"#263B52"},
       {"type":"image","id":f"student-scene-{index}","path":(
           "assets/student_seatbelt.png" if index == 6 else f"assets/{pose}"),
        "x":760,"y":155,"w":330,
