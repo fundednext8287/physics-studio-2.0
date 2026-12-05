@@ -36,6 +36,10 @@ FORMAT: {video_format} ({duration} seconds)
 LANGUAGE AND STYLE:
 - Narration must be natural Hinglish in Latin script. Keep scientific terms, symbols and standard terminology in English.
 - Friendly, energetic, interactive storytelling; explain as if speaking directly to a student.
+- Build a narrative arc: curiosity hook → relatable problem → prediction → discovery → clear Physics explanation → satisfying payoff.
+- Carry one useful analogy/story thread through the script and explain where it stops matching the real Physics.
+- Include at least one meaningful viewer prediction/question in a Short and 2–3 in a Long; answer every interaction in the same video.
+- Write for the ear: varied short spoken lines, natural Hinglish transitions, purposeful pauses, no robotic repetition or filler.
 - Start with a strong curiosity hook, use a relatable everyday example, explain the concept clearly, and finish with an exam takeaway.
 - Physics accuracy rules: distance is total path length and is non-negative (it may be zero); never call it "always positive". Displacement is the vector change in position from initial to final position. Its magnitude is the straight-line separation of those positions, not the path travelled. State that |displacement| <= distance. For one-dimensional or straight-line motion topics, every motion path and diagram must stay on one straight axis; never depict a curved, circular, or two-dimensional path. Explain the sign convention before interpreting positive/negative displacement.
 - Use formulas with unambiguous symbols. For motion along a line, total distance is the sum of absolute changes between successive positions; displacement is x_final - x_initial. Define every symbol and SI unit.
@@ -43,6 +47,10 @@ LANGUAGE AND STYLE:
 - Never invent experiment results, statistics, textbook quotations, or unsupported facts. Do not present a heuristic as a universal law.
 - Use only Physics appropriate to the requested class. If a detail is beyond the class level, explain it simply or omit it.
 - No channel intro, filler, fake suspense, or claims that the video guarantees marks.
+- Do not narrate obvious on-screen actions. Narration and visuals must complement each other.
+- Use only character/background/action IDs verified in the repository; if unavailable, mark MISSING_ASSET instead of inventing IDs.
+- Keep character identity and screen direction consistent; every visual action needs an observable start, movement, and end state.
+- Treat word-count timing as an estimate; never claim a spoken read or audio duration was measured unless it actually was.
 - Narration should be paced for clear voiceover, not rushed.
 
 Return exactly one JSON object with this schema:
