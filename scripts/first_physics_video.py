@@ -120,16 +120,16 @@ def _draw_assets(directory: Path) -> None:
     cd.text((42,28),"SAME PUSH",font=font(42),fill=teal)
     cd.text((55,105),"LIGHT CART",font=font(29),fill=ink)
     cd.text((500,105),"HEAVY CART",font=font(29),fill=ink)
-    for x,w,h,color in [(65,285,105,"#E97854"),(510,285,185,"#65A6A0")]:
-        y=300
+    for x,w,h,color in [(65,285,100,"#E97854"),(510,285,165,"#65A6A0")]:
+        y=330
         cd.rounded_rectangle((x,y-h,x+w,y),radius=18,fill=color,outline=ink,width=9)
         cd.ellipse((x+35,y-8,x+105,y+62),fill="#3D4652",outline=ink,width=6)
         cd.ellipse((x+w-105,y-8,x+w-35,y+62),fill="#3D4652",outline=ink,width=6)
         ay=y-h-38
         cd.line((x+35,ay,x+160,ay),fill="#278A91",width=11)
         cd.polygon([(x+160,ay),(x+137,ay-16),(x+137,ay+16)],fill="#278A91")
-    cd.text((55,390),"GREATER ACCELERATION",font=font(24),fill=ink)
-    cd.text((500,390),"LESS ACCELERATION",font=font(24),fill=ink)
+    cd.text((55,425),"GREATER ACCELERATION",font=font(23),fill=ink)
+    cd.text((500,425),"LESS ACCELERATION",font=font(23),fill=ink)
     comp.save(directory/"trolley_comparison.png")
     def card(name, heading, lines):
         im=Image.new("RGBA",(650,300),(0,0,0,0)); d=ImageDraw.Draw(im)
