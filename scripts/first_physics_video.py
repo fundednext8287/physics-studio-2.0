@@ -105,6 +105,32 @@ def _draw_assets(directory: Path) -> None:
     for x,c in ((195,"#E97854"),(300,"#F2B84B"),(405,"#65A6A0")): d.rectangle((x,120,x+90,260),fill=c,outline=ink,width=8)
     for x in (205,485): d.ellipse((x-30,315,x+30,375),fill="#3D4652",outline=ink,width=7)
     cart.save(directory/"trolley.png")
+    # A visual seat-belt overlay is composited above the student in the braking scene.
+    belt=Image.new("RGBA",(440,360),(0,0,0,0)); bd=ImageDraw.Draw(belt)
+    bd.line((105,35,310,320),fill="#D94F3D",width=30)
+    bd.line((105,35,310,320),fill="#F7C65B",width=8)
+    bd.rounded_rectangle((220,175,285,235),radius=12,fill="#4B5968",outline=ink,width=7)
+    bd.rectangle((238,193,267,216),fill="#DCE5E8")
+    bd.text((12,325),"SEAT BELT",font=font(25),fill=ink)
+    belt.save(directory/"seatbelt_overlay.png")
+    # Side-by-side carts make the controlled comparison explicit: same push, unequal acceleration.
+    comp=Image.new("RGBA",(1000,420),(0,0,0,0)); cd=ImageDraw.Draw(comp)
+    cd.text((35,8),"SAME PUSH",font=font(38),fill=teal)
+    for x,w,h,label,color,arrow in [
+        (55,260,100,"LIGHT CART","#E97854",175),
+        (550,330,175,"HEAVY CART","#65A6A0",65),
+    ]:
+        y=145
+        cd.rounded_rectangle((x,y-h,x+w,y),radius=18,fill=color,outline=ink,width=9)
+        cd.ellipse((x+35,y-8,x+105,y+62),fill="#3D4652",outline=ink,width=6)
+        cd.ellipse((x+w-105,y-8,x+w-35,y+62),fill="#3D4652",outline=ink,width=6)
+        cd.text((x,y+78),label,font=font(27),fill=ink)
+        ay=y-h-35
+        cd.line((x+w+12,ay,x+w+12+arrow,ay),fill="#278A91",width=12)
+        cd.polygon([(x+w+12+arrow,ay),(x+w+arrow-12,ay-18),(x+w+arrow-12,ay+18)],fill="#278A91")
+    cd.text((55,340),"LARGER ACCELERATION",font=font(25),fill=ink)
+    cd.text((550,340),"SMALLER ACCELERATION",font=font(25),fill=ink)
+    comp.save(directory/"trolley_comparison.png")
     def card(name, heading, lines):
         im=Image.new("RGBA",(650,300),(0,0,0,0)); d=ImageDraw.Draw(im)
         d.rounded_rectangle((8,8,642,292),radius=28,fill="#FFF8E9",outline=ink,width=8)
@@ -193,9 +219,11 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     if index==5:
         layers.extend([{"type":"image","path":"assets/law_card.png","x":80,"y":300,"w":600},
                        {"type":"arrow","x":700,"y":470,"w":180,"color":"#278A91"}])
+    if index==6:
+        layers.append({"type":"image","path":"assets/seatbelt_overlay.png","x":700,"y":245,"w":360})
     if index==7:
-        layers.extend([{"type":"image","path":"assets/trolley.png","x":80,"y":360,"w":500},
-                       {"type":"text","text":"SAME ACCELERATION","x":90,"y":300,"size":34,"bold":True}])
+        layers.extend([{"type":"image","path":"assets/trolley_comparison.png","x":55,"y":285,"w":700},
+                       {"type":"text","text":"SAME PUSH / DIFFERENT ACCELERATION","x":75,"y":255,"size":30,"bold":True}])
     if index==8:
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
@@ -302,8 +330,13 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     ]
     (output / "script.md").write_text("\n".join(script), encoding="utf-8")
     (output / "measured-duration.txt").write_text(f"{total:.2f}", encoding="utf-8")
+    edge_backend = backend.startswith("Edge TTS")
     report = {
-        "voice_backend": backend, "requested_voice": voice, "voice_rate": rate,
+        "voice_backend": backend, "requested_voice": voice,
+        "tts_synthesis_rate": rate if edge_backend else "not_supported_by_gtts_fallback",
+        "tts_rate_status": "passed_to_edge_tts" if edge_backend else "not_applied_fallback",
+        "preview_post_rate": "unchanged; source narration preserved",
+        "voice_rate": rate if edge_backend else "not_applied",
         "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
