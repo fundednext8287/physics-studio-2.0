@@ -1,10 +1,14 @@
 // Give the upstream canvas tests a deterministic font on hosted Linux runners.
 // The B4 typography tests use the generic "sans-serif" family; relying on the
 // runner's implicit font fallback made their pixel-isolation checks fail.
+//
+// Resolve the renderer dependency relative to this file, not process.cwd().
+// Upstream tests spawn child Node processes from temporary directories, and
+// NODE_OPTIONS propagates this preload into those children.
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
 
-const require = createRequire(`${process.cwd()}/package.json`);
+const require = createRequire(import.meta.url);
 const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
 const fontPath = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 
