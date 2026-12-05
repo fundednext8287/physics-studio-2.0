@@ -167,7 +167,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
       {"type":"image","id":f"student-scene-{index}","path":f"assets/{pose}",
        "x":720 if index not in (6,7) else 610,"y":95,"w":380,
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
-       "keys":[{"t":0,"angle":0},{"t":duration,"angle":angle_targets[index-1]}]},
+       "keys":[{"t":0,"angle":0},{"t":max(0.1,round(duration,3)-0.02),"angle":angle_targets[index-1]}]},
     ]
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
