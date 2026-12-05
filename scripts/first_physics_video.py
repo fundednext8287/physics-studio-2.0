@@ -25,6 +25,7 @@ def _duration(path: Path) -> float:
         return w.getnframes() / w.getframerate()
 
 def group_word_boundaries(boundaries: list[dict[str, Any]], offset: float, lead: float) -> list[dict[str, Any]]:
+    """Create one-line captions from timed words or estimated phrase chunks."""
     result, group = [], []
     def flush():
         if not group: return
@@ -38,7 +39,8 @@ def group_word_boundaries(boundaries: list[dict[str, Any]], offset: float, lead:
         if not token: continue
         group.append(item)
         phrase = " ".join(str(x["text"]).strip() for x in group)
-        if len(group) >= 4 or len(phrase) >= 31 or token.endswith((".", "?", "!", ";", ":")): flush()
+        if item.get("phrase") or len(group) >= 4 or len(phrase) >= 31 or token.endswith((".", "?", "!", ";", ":")):
+            flush()
     flush()
     return result
 
@@ -127,6 +129,7 @@ async def _synthesize(text: str, voice: str, mp3: Path) -> tuple[list[dict[str, 
     return [], "gTTS English-India fallback"
 
 def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, Any]]:
+    """Estimate short phrase timings proportionally across measured audio duration."""
     words = re.findall(r"\S+", text)
     groups, current = [], []
     for word in words:
@@ -143,8 +146,8 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
         start = duration * cursor / total
         cursor += weight
         end = duration * cursor / total
-        result.append({"text":" ".join(group), "offset":int(start*10_000_000),
-                       "duration":max(1,int((end-start)*10_000_000))})
+        result.append({"text": " ".join(group), "offset": int(start * 10_000_000),
+                       "duration": max(1, int((end - start) * 10_000_000)), "phrase": True})
     return result
 
 def _layers(index: int, title: str, pose: str, props: list[str], duration: float) -> list[dict[str, Any]]:
