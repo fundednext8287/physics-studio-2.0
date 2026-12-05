@@ -7,14 +7,14 @@ from typing import Any
 VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
 SCENES = [
- ("Ek second, socho: bus bilkul rest par khadi hai.", "BUS AT REST", "student_idle.png", "hook"),
- ("Jaise hi bus aage accelerate karti hai, tumhara body peeche ki taraf jhukta hua feel hota hai.", "BUS ACCELERATES", "student_lean_back.png", "story"),
+ ("Socho, bus rest par khadi hai.", "BUS AT REST", "student_idle.png", "hook"),
+ ("Bus aage accelerate karti hai, aur tumhara body peeche jhukta hai.", "BUS ACCELERATES", "student_lean_back.png", "story"),
  ("Kya koi invisible force tumhe peeche kheench rahi hai? Nahi.", "INVISIBLE FORCE?", "student_confused.png", "interaction"),
- ("Tumhara body apni purani state of rest ko maintain karna chahta hai. Isi tendency ko inertia kehte hain.", "THIS IS INERTIA", "student_explaining.png", "concept"),
- ("Newton's First Law kehta hai: agar net external force zero ho, object rest mein rahega, ya constant velocity se straight line mein move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
- ("Bus rukti hai, tumhara body forward move karta rehta hai. Motion change karne ke liye net force chahiye.", "BUS STOPS", "student_lean_forward.png", "example"),
- ("Same conditions mein loaded trolley ko same acceleration dene ke liye zyada force chahiye, kyunki uska mass aur inertia zyada hai.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
- ("Exam takeaway: inertia is resistance to change in state of motion. Ye mass par depend karta hai; inertia ki alag SI unit nahi hoti.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
+ ("Tumhara body rest maintain karna chahta hai. Isi tendency ko inertia kehte hain.", "THIS IS INERTIA", "student_explaining.png", "concept"),
+ ("Newton's First Law: net external force zero ho, toh object rest mein rahega, ya constant velocity se straight line mein move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
+ ("Bus rukti hai, tumhara body aage move karta rehta hai. Motion change karne ke liye net force chahiye.", "BUS STOPS", "student_lean_forward.png", "example"),
+ ("Same conditions mein, loaded trolley ko same acceleration dene ke liye zyada force chahiye. Uska mass aur inertia zyada hai.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
+ ("Exam takeaway: inertia is resistance to change in motion. It depends on mass; iski alag SI unit nahi hoti.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
 ]
 
 def _run(cmd: list[str]) -> str:
