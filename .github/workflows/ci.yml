@@ -53,6 +53,8 @@ jobs:
           npm run doctor -- --style B1
       - name: Run upstream runtime tests
         working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
+        env:
+          NODE_OPTIONS: --import=${{ github.workspace }}/.github/scripts/register-stickman-ci-fonts.mjs
         run: npm test
       - name: Verify Physics Studio B1 workflow contract
         working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
