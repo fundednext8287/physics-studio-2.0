@@ -69,17 +69,49 @@ def draw_background(path: Path, kind: str) -> None:
     d.rectangle((0, 0, 1280, 510), fill="#EAF3F4")
     d.rectangle((0, 510, 1280, 720), fill="#D8E0D8")
     d.line((0, 510, 1280, 510), fill="#9DAEAB", width=5)
-    if kind in ("bus", "braking"):
+    if kind in ("bus", "braking", "bus_interior", "roadway"):
         for wx in (75, 355, 635, 915, 1195):
             d.rounded_rectangle((wx, 75, wx+170, 360), radius=20, fill="#F8FBF7", outline="#9BB9BC", width=7)
             d.line((wx+85, 80, wx+85, 355), fill="#B6CBCD", width=5)
         d.rounded_rectangle((35, 390, 1245, 490), radius=28, fill="#F1C36B", outline="#34404A", width=9)
-        d.text((75, 28), "SCHOOL BUS", font=_font(26), fill="#425762")
-    elif kind == "classroom":
+        if kind == "bus_interior":
+            d.rectangle((475, 70, 805, 365), fill="#D9E9E7", outline="#52666A", width=10)
+            d.line((640, 75, 640, 360), fill="#9BB9BC", width=8)
+            d.rounded_rectangle((70, 420, 1210, 480), radius=18, fill="#52666A")
+            for sx in range(120, 1160, 180):
+                d.line((sx, 420, sx+65, 480), fill="#F6D47C", width=8)
+        elif kind == "roadway":
+            d.rectangle((0, 420, 1280, 720), fill="#59636B")
+            for sx in range(30, 1280, 220):
+                d.rounded_rectangle((sx, 555, sx+115, 570), radius=6, fill="#F8F0D2")
+            d.ellipse((1030, 80, 1170, 220), fill="#F3D27A")
+        elif kind == "braking":
+            d.rectangle((0, 510, 1280, 720), fill="#C9D8D2")
+            for sx in range(60, 1280, 250):
+                d.ellipse((sx, 560, sx+90, 650), fill="#A7B8B2", outline="#71857F", width=5)
+    elif kind in ("classroom", "chalkboard", "exam_desk"):
+        if kind == "chalkboard":
+            d.rectangle((90, 70, 1190, 440), fill="#355D55", outline="#263C38", width=16)
+            d.text((150, 115), "PHYSICS", font=_font(40), fill="#F8F2D8")
+            d.line((180, 220, 1060, 220), fill="#F8F2D8", width=6)
+            d.ellipse((250, 265, 390, 405), outline="#F8F2D8", width=7)
+            d.line((320, 265, 320, 405), fill="#F8F2D8", width=5)
+        elif kind == "exam_desk":
+            d.rectangle((90, 80, 1190, 400), fill="#F8F5E9", outline="#9AABA5", width=10)
+            d.rounded_rectangle((210, 465, 1070, 545), radius=18, fill="#B98255", outline="#604A3C", width=8)
+            d.rectangle((270, 545, 315, 700), fill="#604A3C")
+            d.rectangle((965, 545, 1010, 700), fill="#604A3C")
+        else:
         d.rectangle((90, 70, 1190, 440), fill="#FFFDF5", outline="#536A70", width=12)
-        d.text((140, 95), "PHYSICS CLASS", font=_font(36), fill="#278A91")
-        d.line((140, 170, 1110, 170), fill="#B8C7C4", width=5)
-    elif kind == "lab":
+            d.text((140, 95), "PHYSICS CLASS", font=_font(36), fill="#278A91")
+            d.line((140, 170, 1110, 170), fill="#B8C7C4", width=5)
+    elif kind in ("lab", "trolley_lab"):
+        if kind == "trolley_lab":
+            d.rectangle((65, 80, 1215, 430), fill="#E4ECE7", outline="#AEBBB4", width=7)
+            d.line((100, 355, 1180, 355), fill="#536A70", width=12)
+            for sx in (180, 500, 820, 1120):
+                d.line((sx, 355, sx, 415), fill="#879994", width=7)
+        else:
         d.rounded_rectangle((65, 80, 1215, 430), radius=28, fill="#FAF8EF", outline="#AEBBB4", width=7)
         d.text((100, 105), "MASS & INERTIA LAB", font=_font(34), fill="#278A91")
     im.save(path)
@@ -107,10 +139,10 @@ def generate_character_assets(directory: Path) -> list[Path]:
     d.rounded_rectangle((268, 302, 319, 354), radius=10, fill="#4B5968", outline=INK, width=7)
     restrained.save(directory / "student_seatbelt.png")
     made.append(directory / "student_seatbelt.png")
-    backgrounds = [("background_hook.png", "bus"), ("background_story.png", "bus"),
-                   ("background_interaction.png", "classroom"), ("background_concept.png", "classroom"),
-                   ("background_law.png", "classroom"), ("background_braking.png", "braking"),
-                   ("background_trolley.png", "lab"), ("background_exam.png", "classroom")]
+    backgrounds = [("background_hook.png", "bus"), ("background_story.png", "bus_interior"),
+                   ("background_interaction.png", "classroom"), ("background_concept.png", "chalkboard"),
+                   ("background_law.png", "lab"), ("background_braking.png", "roadway"),
+                   ("background_trolley.png", "trolley_lab"), ("background_exam.png", "exam_desk")]
     for name, kind in backgrounds:
         target = directory / name
         draw_background(target, kind)
