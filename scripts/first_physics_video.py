@@ -319,7 +319,7 @@ def main():
     parser.add_argument("--voice",default=VOICE)
     parser.add_argument("--rate",default=VOICE_RATE, help="Edge TTS speaking-rate adjustment, e.g. +8% or +12%")
     args=parser.parse_args()
-    if not re.fullmatch(r"[+-]\\d{1,2}%", args.rate):
+    if not re.fullmatch(r"[+-]\d{1,2}%", args.rate):
         parser.error("--rate must look like +8% or -5%")
     print(json.dumps(asyncio.run(build(args.output_dir.resolve(),args.voice,args.rate)),indent=2))
     return 0
