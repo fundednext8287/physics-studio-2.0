@@ -37,17 +37,20 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertEqual(len(SCENE_VISUALS), len(SCENES))
         self.assertTrue(all(text.strip() for text in SCENE_VISUALS))
 
-    def test_braking_scene_contains_a_seatbelt_visual(self):
+    def test_braking_scene_uses_a_seatbelted_character_not_a_floating_overlay(self):
         layers = _layers(6, "WHEN THE BUS BRAKES", "student_lean_forward.png", [], 8.0)
+        actor = next(layer for layer in layers if layer.get("id") == "student-scene-6")
         image_paths = [layer.get("path") for layer in layers if layer.get("type") == "image"]
-        self.assertIn("assets/seatbelt_overlay.png", image_paths)
+        self.assertEqual(actor["path"], "assets/student_seatbelt.png")
+        self.assertNotIn("assets/seatbelt_overlay.png", image_paths)
 
-    def test_trolley_scene_compares_different_accelerations_under_same_push(self):
+    def test_trolley_scene_uses_one_self_contained_comparison_graphic(self):
         layers = _layers(7, "MORE MASS, MORE INERTIA", "student_push.png", [], 7.0)
-        image_paths = [layer.get("path") for layer in layers if layer.get("type") == "image"]
-        texts = [layer.get("text", "") for layer in layers if layer.get("type") == "text"]
-        self.assertIn("assets/trolley_comparison.png", image_paths)
-        self.assertIn("SAME PUSH / DIFFERENT ACCELERATION", texts)
+        image_layers = [layer for layer in layers if layer.get("type") == "image"]
+        self.assertTrue(any(layer.get("path") == "assets/trolley_comparison.png" for layer in image_layers))
+        self.assertFalse(any(layer.get("text") == "SAME PUSH / DIFFERENT ACCELERATION" for layer in layers))
+        trolley = next(layer for layer in image_layers if layer.get("path") == "assets/trolley_comparison.png")
+        self.assertLessEqual(trolley["x"] + trolley["w"], 760)
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
