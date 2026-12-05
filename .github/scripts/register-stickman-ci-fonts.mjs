@@ -29,4 +29,5 @@ for (let i = 3; i < pixels.length; i += 4) {
 if (visiblePixels < 100) {
   throw new Error(`Registered CI font produced too few visible pixels: ${visiblePixels}`);
 }
-console.log(`Registered DejaVu Sans for deterministic B4 text tests (${visiblePixels} visible pixels).`);
+// Keep diagnostics off stdout: upstream tests parse child-process stdout as JSON.
+console.error(`Registered DejaVu Sans for deterministic B4 text tests (${visiblePixels} visible pixels).`);
