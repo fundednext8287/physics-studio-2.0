@@ -8,13 +8,13 @@ VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
 SCENES = [
  ("Socho, bus rest par khadi hai.", "BUS AT REST", "student_idle.png", "hook"),
- ("Bus aage accelerate karti hai, aur tumhara body peeche jhukta hai.", "BUS ACCELERATES", "student_lean_back.png", "story"),
- ("Kya koi invisible force tumhe peeche kheench rahi hai? Nahi.", "INVISIBLE FORCE?", "student_confused.png", "interaction"),
- ("Tumhara body rest maintain karna chahta hai. Isi tendency ko inertia kehte hain.", "THIS IS INERTIA", "student_explaining.png", "concept"),
- ("Newton's First Law: net external force zero ho, toh object rest mein rahega, ya constant velocity se straight line mein move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
- ("Bus rukti hai, tumhara body aage move karta rehta hai. Motion change karne ke liye net force chahiye.", "BUS STOPS", "student_lean_forward.png", "example"),
- ("Same conditions mein, loaded trolley ko same acceleration dene ke liye zyada force chahiye. Uska mass aur inertia zyada hai.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
- ("Exam takeaway: inertia is resistance to change in motion. It depends on mass; iski alag SI unit nahi hoti.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
+ ("Bus accelerate karti hai; tumhara body peeche jhukta hai.", "BUS ACCELERATES", "student_lean_back.png", "story"),
+ ("Kya koi force tumhe peeche kheench rahi hai? Nahi.", "INVISIBLE FORCE?", "student_confused.png", "interaction"),
+ ("Body rest maintain karna chahta hai. Is tendency ko inertia kehte hain.", "THIS IS INERTIA", "student_explaining.png", "concept"),
+ ("Newton's First Law: net external force zero ho, object rest mein rahega ya constant velocity se straight line mein move karega.", "NEWTON'S FIRST LAW", "student_explaining.png", "formula"),
+ ("Bus rukti hai, tumhara body aage badhta rehta hai. Motion change karne ke liye net force chahiye.", "BUS STOPS", "student_lean_forward.png", "example"),
+ ("Same conditions mein, loaded trolley ko same acceleration dene ke liye zyada force chahiye. Mass aur inertia dono zyada.", "MORE MASS, MORE INERTIA", "student_push.png", "example"),
+ ("Exam takeaway: inertia is resistance to change in motion. It depends on mass; no separate SI unit.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
 ]
 
 def _run(cmd: list[str]) -> str:
@@ -170,13 +170,13 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
 async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     output.mkdir(parents=True,exist_ok=True); assets=output/"assets"; _draw_assets(assets)
     temp=output/"tts_parts"; temp.mkdir(exist_ok=True)
-    wavs=[]; durations=[]; timed=[]; offset=0.0
+    wavs=[]; durations=[]; timed=[]; offset=0.0; estimated_captions=False
     for i,(narration,title,pose,purpose) in enumerate(SCENES,1):
         mp3=temp/f"scene-{i:02d}.mp3"; bounds, backend=await _synthesize(narration,voice,mp3)
         wav=temp/f"scene-{i:02d}.wav"
         _run(["ffmpeg","-y","-loglevel","error","-i",str(mp3),"-ar","48000","-ac","2",str(wav)])
         dur=_duration(wav); wavs.append(wav); durations.append(dur)
-        if not bounds: bounds=approximate_phrase_boundaries(narration,dur)
+        if not bounds:\n            estimated_captions=True\n            bounds=approximate_phrase_boundaries(narration,dur)
         for b in bounds:
             timed.append({"text":b.get("text",""),"offset":int(b.get("offset",0)),
                           "duration":int(b.get("duration",0)),"scene_offset":offset})
@@ -222,7 +222,7 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
       f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. Timing is from the generated WAV, not a word-count estimate."]
     (output/"script.md").write_text("\n".join(script),encoding="utf-8")
     (output/"measured-duration.txt").write_text(f"{total:.2f}",encoding="utf-8")
-    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"edge_word_boundaries" if backend.startswith("Edge TTS") else "estimated_phrases_from_measured_audio",
+    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
       "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
       "caption_count":len(captions),"scene_count":len(shots),"quality_status":"technical_candidate_only",
       "visual_audio_review":"not_performed","gemini_api_used":False}
