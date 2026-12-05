@@ -211,7 +211,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     background_names = ["background_hook.png","background_story.png","background_interaction.png","background_concept.png","background_law.png","background_braking.png","background_trolley.png","background_exam.png"]
     layers=[
       {"type":"image","path":"assets/" + background_names[index-1],"x":0,"y":0,"w":1280},
-      {"type":"text","text":title,"x":70,"y":42,"w":1120,"size":44,"bold":True,"color":"#263B52"},
+      {"type":"text","text":title,"x":70,"y":18,"w":1120,"size":38,"bold":True,"color":"#263B52"},
       {"type":"image","id":f"student-scene-{index}","path":(
           "assets/student_seatbelt.png" if index == 6 else f"assets/{pose}"),
        "x":760,"y":155,"w":330,
