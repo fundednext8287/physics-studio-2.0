@@ -179,7 +179,9 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
         if current and (len(current) >= 4 or len(candidate) > 30):
             groups.append(current); current = []
         current.append(word)
-    if current: groups.append(current)    total = max(1, sum(len(word) for word in words))
+    if current:
+        groups.append(current)
+    total = max(1, sum(len(word) for word in words))
     cursor = 0
     result = []
     for group in groups:
