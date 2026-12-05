@@ -94,6 +94,15 @@ def _draw_assets(directory: Path) -> None:
     character("student_lean_forward.png",28,"surprised")
     character("student_push.png",0,"smile","push")
     character("student_smile.png",0,"smile","point")
+    # Compose the restraint onto the student's torso so it reads as worn equipment,
+    # rather than a detached decorative overlay floating beside the character.
+    restrained = Image.open(directory/"student_lean_forward.png").convert("RGBA")
+    rd = ImageDraw.Draw(restrained)
+    rd.line((205,205,330,385), fill="#D94F3D", width=28)
+    rd.line((205,205,330,385), fill="#F7C65B", width=7)
+    rd.rounded_rectangle((267,300,315,348), radius=9, fill="#4B5968", outline=ink, width=6)
+    rd.rectangle((282,314,300,334), fill="#DCE5E8")
+    restrained.save(directory/"student_seatbelt.png")
     bus=Image.new("RGBA",(760,360),(0,0,0,0)); d=ImageDraw.Draw(bus)
     d.rounded_rectangle((35,65,720,270),radius=50,fill="#F2B84B",outline=ink,width=12)
     for x in (95,225,355,485): d.rounded_rectangle((x,95,x+105,180),radius=15,fill="#BFE5E8",outline=ink,width=7)
@@ -105,31 +114,22 @@ def _draw_assets(directory: Path) -> None:
     for x,c in ((195,"#E97854"),(300,"#F2B84B"),(405,"#65A6A0")): d.rectangle((x,120,x+90,260),fill=c,outline=ink,width=8)
     for x in (205,485): d.ellipse((x-30,315,x+30,375),fill="#3D4652",outline=ink,width=7)
     cart.save(directory/"trolley.png")
-    # A visual seat-belt overlay is composited above the student in the braking scene.
-    belt=Image.new("RGBA",(440,360),(0,0,0,0)); bd=ImageDraw.Draw(belt)
-    bd.line((105,35,310,320),fill="#D94F3D",width=30)
-    bd.line((105,35,310,320),fill="#F7C65B",width=8)
-    bd.rounded_rectangle((220,175,285,235),radius=12,fill="#4B5968",outline=ink,width=7)
-    bd.rectangle((238,193,267,216),fill="#DCE5E8")
-    bd.text((12,325),"SEAT BELT",font=font(25),fill=ink)
-    belt.save(directory/"seatbelt_overlay.png")
-    # Side-by-side carts make the controlled comparison explicit: same push, unequal acceleration.
-    comp=Image.new("RGBA",(1000,420),(0,0,0,0)); cd=ImageDraw.Draw(comp)
-    cd.text((35,8),"SAME PUSH",font=font(38),fill=teal)
-    for x,w,h,label,color,arrow in [
-        (55,260,100,"LIGHT CART","#E97854",175),
-        (550,330,175,"HEAVY CART","#65A6A0",65),
-    ]:
-        y=145
+    # Compact two-column comparison: all labels remain inside the graphic.
+    comp=Image.new("RGBA",(900,500),(0,0,0,0)); cd=ImageDraw.Draw(comp)
+    cd.rounded_rectangle((8,8,892,492),radius=30,fill="#FFF8E9",outline=ink,width=8)
+    cd.text((42,28),"SAME PUSH",font=font(42),fill=teal)
+    cd.text((55,105),"LIGHT CART",font=font(29),fill=ink)
+    cd.text((500,105),"HEAVY CART",font=font(29),fill=ink)
+    for x,w,h,color in [(65,285,105,"#E97854"),(510,285,185,"#65A6A0")]:
+        y=300
         cd.rounded_rectangle((x,y-h,x+w,y),radius=18,fill=color,outline=ink,width=9)
         cd.ellipse((x+35,y-8,x+105,y+62),fill="#3D4652",outline=ink,width=6)
         cd.ellipse((x+w-105,y-8,x+w-35,y+62),fill="#3D4652",outline=ink,width=6)
-        cd.text((x,y+78),label,font=font(27),fill=ink)
-        ay=y-h-35
-        cd.line((x+w+12,ay,x+w+12+arrow,ay),fill="#278A91",width=12)
-        cd.polygon([(x+w+12+arrow,ay),(x+w+arrow-12,ay-18),(x+w+arrow-12,ay+18)],fill="#278A91")
-    cd.text((55,340),"LARGER ACCELERATION",font=font(25),fill=ink)
-    cd.text((550,340),"SMALLER ACCELERATION",font=font(25),fill=ink)
+        ay=y-h-38
+        cd.line((x+35,ay,x+160,ay),fill="#278A91",width=11)
+        cd.polygon([(x+160,ay),(x+137,ay-16),(x+137,ay+16)],fill="#278A91")
+    cd.text((55,390),"GREATER ACCELERATION",font=font(24),fill=ink)
+    cd.text((500,390),"LESS ACCELERATION",font=font(24),fill=ink)
     comp.save(directory/"trolley_comparison.png")
     def card(name, heading, lines):
         im=Image.new("RGBA",(650,300),(0,0,0,0)); d=ImageDraw.Draw(im)
@@ -203,7 +203,8 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     ]
     layers=[
       {"type":"text","text":title,"x":70,"y":42,"w":1120,"size":44,"bold":True,"color":"#263B52"},
-      {"type":"image","id":f"student-scene-{index}","path":f"assets/{pose}",
+      {"type":"image","id":f"student-scene-{index}","path":(
+          "assets/student_seatbelt.png" if index == 6 else f"assets/{pose}"),
        "x":760,"y":155,"w":330,
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
        "keys":[{"t":0,"angle":0},{"t":max(0.1,round(duration,3)-0.02),"angle":angle_targets[index-1]}]},
@@ -219,11 +220,8 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     if index==5:
         layers.extend([{"type":"image","path":"assets/law_card.png","x":80,"y":300,"w":600},
                        {"type":"arrow","x":700,"y":470,"w":180,"color":"#278A91"}])
-    if index==6:
-        layers.append({"type":"image","path":"assets/seatbelt_overlay.png","x":700,"y":245,"w":360})
     if index==7:
-        layers.extend([{"type":"image","path":"assets/trolley_comparison.png","x":55,"y":285,"w":700},
-                       {"type":"text","text":"SAME PUSH / DIFFERENT ACCELERATION","x":75,"y":255,"size":30,"bold":True}])
+        layers.append({"type":"image","path":"assets/trolley_comparison.png","x":45,"y":285,"w":690})
     if index==8:
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
