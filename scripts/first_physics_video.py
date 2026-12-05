@@ -151,9 +151,23 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
     return result
 
 def _layers(index: int, title: str, pose: str, props: list[str], duration: float) -> list[dict[str, Any]]:
+    angle_targets = [0.04, -0.12, 0.06, 0.05, 0.04, 0.12, -0.08, 0.04]
+    motion_reasons = [
+        "The student shifts attention toward the parked bus.",
+        "The student's upper body leans back as the bus accelerates.",
+        "The student raises a questioning gesture toward the viewer.",
+        "The student leans into the explanation while pointing at inertia.",
+        "The student gestures toward the straight-line law diagram.",
+        "The student's upper body leans forward as the bus stops.",
+        "The student leans into the loaded trolley push.",
+        "The student settles into the final exam takeaway pose.",
+    ]
     layers=[
       {"type":"text","text":title,"x":70,"y":110,"w":1120,"size":54,"bold":True,"color":"#263B52"},
-      {"type":"image","path":f"assets/{pose}","x":720 if index not in (6,7) else 610,"y":95,"w":380},
+      {"type":"image","id":f"student-scene-{index}","path":f"assets/{pose}",
+       "x":720 if index not in (6,7) else 610,"y":95,"w":380,
+       "motion":{"role":"actor","reason":motion_reasons[index-1]},
+       "keys":[{"t":0,"angle":0},{"t":duration,"angle":angle_targets[index-1]}]},
     ]
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
