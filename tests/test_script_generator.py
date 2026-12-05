@@ -47,6 +47,9 @@ class ScriptGeneratorTests(unittest.TestCase):
         self.assertIn("non-negative", prompt)
         self.assertIn("change in position", prompt)
         self.assertIn("300 seconds", prompt)
+        self.assertIn("narrative arc", prompt)
+        self.assertIn("viewer prediction", prompt)
+        self.assertIn("write for the ear", prompt)
 
     def test_one_dimensional_prompt_requires_straight_path_visuals(self):
         prompt = build_script_prompt("Class 11", "Motion in a Straight Line", "short")

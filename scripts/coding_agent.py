@@ -24,6 +24,7 @@ ALLOWED_PREFIXES = ("src/", "tests/", "docs/")
 MAX_CONTEXT_CHARS = 90_000
 MAX_VIDEO_CONTEXT_CHARS = 180_000
 VIDEO_TASK_PATTERN = re.compile(r"\b(stickman|stick figure|video|animation|storyboard|renderer|rendering)\b", re.IGNORECASE)
+SCRIPT_TASK_PATTERN = re.compile(r"\b(script|scriptwriting|narration|voiceover|spoken read|lesson script)\b", re.IGNORECASE)
 MAX_RETRIES = 3
 
 
@@ -44,9 +45,20 @@ def _run(command: list[str], *, check: bool = True) -> subprocess.CompletedProce
 def tracked_context(repo: Path, task: str = "") -> str:
     """Load repository context and the installed video-director skill when relevant."""
     is_video_task = bool(VIDEO_TASK_PATTERN.search(task))
-    context_limit = MAX_VIDEO_CONTEXT_CHARS if is_video_task else MAX_CONTEXT_CHARS
+    is_script_task = bool(SCRIPT_TASK_PATTERN.search(task)) or is_video_task
+    context_limit = MAX_VIDEO_CONTEXT_CHARS if is_video_task or is_script_task else MAX_CONTEXT_CHARS
     chunks: list[str] = []
     used = 0
+
+    if is_script_task:
+        script_path = repo / ".agents/skills/video-scriptwriter/SKILL.md"
+        if not script_path.is_file():
+            raise AgentError("Physics scriptwriter skill is not installed in this checkout. Missing: " + str(script_path.relative_to(repo)))
+        block = f"\\n===== Physics Studio video scriptwriter skill: {script_path.relative_to(repo)} =====\\n{script_path.read_text(encoding=\"utf-8\")}\\n"
+        if used + len(block) > context_limit:
+            raise AgentError(f"Installed scriptwriter skill context exceeds the {context_limit}-character limit.")
+        chunks.append(block)
+        used += len(block)
 
     if is_video_task:
         skill_root = repo / ".agents/skills/directing-stickman-videos"

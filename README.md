@@ -44,3 +44,8 @@ The official `directing-stickman-videos` skill is pinned under `.agents/skills/d
 The CI pipeline installs the pinned local renderer dependencies, checks Node/FFmpeg/fonts/canvas/sharp, runs the upstream runtime tests and verifies the B1 landscape workflow contract. These checks do not claim that a finished video has been rendered or visually approved.
 
 For local use, initialize the skill with `git submodule update --init --recursive`. The runtime requires Node.js 20+, FFmpeg/FFprobe and the locked npm dependencies. A production project still needs authored shots, narration audio, aligned captions and its required visual review/approval stages. The skill does not silently generate paid media or publish to YouTube.
+
+
+## Physics scriptwriting skill
+
+An MIT-licensed Physics Studio adaptation of Sterling Chin's [video-scriptwriter skill](https://github.com/SterlingChin/video-production-skills) is installed at `.agents/skills/video-scriptwriter`. It is tailored for Classes 8–12 Hinglish Physics, story-first narration, viewer interactions, accuracy checks, and Stickman Video Director scene handoff. The AI coding agent loads it for script/video tasks. It improves script quality; it does not itself render video.

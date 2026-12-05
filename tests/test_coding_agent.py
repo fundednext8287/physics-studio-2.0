@@ -274,6 +274,7 @@ diff --git a/a b/a""",
         with tempfile.TemporaryDirectory() as temp:
             repo = Path(temp)
             files = {
+                ".agents/skills/video-scriptwriter/SKILL.md": "Physics Studio scriptwriter skill",
                 ".agents/skills/directing-stickman-videos/SKILL.md": "Physics Studio wrapper",
                 ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/SKILL.md": "Official upstream instructions",
                 ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/references/autopilot.md": "Code Engine contract",
@@ -290,11 +291,28 @@ diff --git a/a b/a""",
             with patch("scripts.coding_agent._run", return_value=completed):
                 context = tracked_context(repo, task="Build a stickman Physics explainer video")
             for expected in (
-                "Physics Studio wrapper", "Official upstream instructions",
+                "Physics Studio scriptwriter skill", "Physics Studio wrapper", "Official upstream instructions",
                 "Code Engine contract", "Runtime manifest contract",
                 "B1 style guide", "CLI entrypoint", "project implementation",
             ):
                 self.assertIn(expected, context)
+
+    def test_script_task_loads_scriptwriter_skill_without_director_submodule(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            skill = repo / ".agents/skills/video-scriptwriter/SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("Physics Studio scriptwriter skill", encoding="utf-8")
+            completed = subprocess.CompletedProcess(["git", "ls-files"], 0, stdout="", stderr="")
+            with patch("scripts.coding_agent._run", return_value=completed):
+                context = tracked_context(repo, task="Improve the narration script")
+            self.assertIn("Physics Studio scriptwriter skill", context)
+            self.assertNotIn("Official Stickman Video Director skill", context)
+
+    def test_script_task_fails_clearly_when_scriptwriter_skill_is_missing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaisesRegex(AgentError, "scriptwriter skill is not installed"):
+                tracked_context(Path(temp), task="Write a narration script")
 
     def test_non_video_task_does_not_require_or_load_stickman_submodule(self):
         with tempfile.TemporaryDirectory() as temp:
