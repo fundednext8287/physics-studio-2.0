@@ -171,67 +171,97 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     return layers
 
 async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
-    output.mkdir(parents=True,exist_ok=True); assets=output/"assets"; _draw_assets(assets)
-    temp=output/"tts_parts"; temp.mkdir(exist_ok=True)
-    wavs=[]; durations=[]; timed=[]; offset=0.0; estimated_captions=False
-    for i,(narration,title,pose,purpose) in enumerate(SCENES,1):
-        mp3=temp/f"scene-{i:02d}.mp3"; bounds, backend=await _synthesize(narration,voice,mp3)
-        wav=temp/f"scene-{i:02d}.wav"
-        _run(["ffmpeg","-y","-loglevel","error","-i",str(mp3),"-ar","48000","-ac","2",str(wav)])
-        dur=_duration(wav); wavs.append(wav); durations.append(dur)
-        if not bounds:
-            estimated_captions=True
-            bounds=approximate_phrase_boundaries(narration,dur)
-        for b in bounds:
-            timed.append({"text":b.get("text",""),"offset":int(b.get("offset",0)),
-                          "duration":int(b.get("duration",0)),"scene_offset":offset})
-        offset += dur
-    narration=output/"narration.wav"
-    with wave.open(str(narration),"wb") as dst:
-        with wave.open(str(wavs[0]),"rb") as first:
-            dst.setparams(first.getparams()); dst.writeframes(first.readframes(first.getnframes()))
-        for p in wavs[1:]:
-            with wave.open(str(p),"rb") as src: dst.writeframes(src.readframes(src.getnframes()))
-    captions=[]
-    cursor=0.0
-    for i,dur in enumerate(durations):
-        local=[{"text":b["text"],"offset":b["offset"],"duration":b["duration"]}
-               for b in timed if abs(b["scene_offset"]-cursor)<0.0001]
-        captions.extend(group_word_boundaries(local,cursor,LEAD)); cursor+=dur
-    audio_sec=_duration(narration); total=audio_sec+LEAD+TAIL
-    if total>60: raise RuntimeError(f"Measured narration plus lead/tail is {total:.2f}s; exceeds the Short target.")
-    if total<38: raise RuntimeError(f"Measured narration is only {audio_sec:.2f}s; refusing to pad it into a fake 60s video.")
-    shots=[]; cursor=0.0
-    for i,((_,title,pose,_),dur) in enumerate(zip(SCENES,durations),1):
-        end=cursor+dur
-        shots.append({"start":round(cursor,3),"end":round(end,3),
-                      "layers":_layers(i,title,pose,[],dur)})
-        cursor=end
-    shots[-1]["end"]=round(total,3)
-    project={
-      "version":1,"style":"B1","width":1280,"height":720,"fps":30,
-      "voice":{"path":"narration.wav","lead":LEAD,"tail":TAIL},
-      "captions":captions,"shots":shots,"sfx":[],
-      "reference_review":{"author_id":"Physics Studio automated prototype",
-        "capability":{"mode":"sample_target","environment":"GitHub Actions; Pillow-authored character art; pinned Stickman B1 renderer",
-          "limitations":["No independent visual or audio acceptance has been performed.",
-            "Prototype character art is not claimed to match the approved Ryan V4 B1 reference."]}}
+    output.mkdir(parents=True, exist_ok=True)
+    assets = output / "assets"
+    _draw_assets(assets)
+
+    # One synthesis request avoids repeated service handshakes and rate limits.
+    full_text = " ".join(scene[0] for scene in SCENES)
+    mp3 = output / "narration.mp3"
+    boundaries, backend = await _synthesize(full_text, voice, mp3)
+    narration = output / "narration.wav"
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
+          "-ar", "48000", "-ac", "2", str(narration)])
+    audio_sec = _duration(narration)
+
+    scene_weights = [len(re.findall(r"\S+", scene[0])) for scene in SCENES]
+    total_words = max(1, sum(scene_weights))
+    durations = [audio_sec * weight / total_words for weight in scene_weights]
+    durations[-1] = audio_sec - sum(durations[:-1])
+
+    captions: list[dict[str, Any]] = []
+    estimated_captions = not boundaries or len(boundaries) < total_words - 2
+    cursor = 0.0
+    word_cursor = 0
+    for scene, duration, word_count in zip(SCENES, durations, scene_weights):
+        if estimated_captions:
+            phrase_bounds = approximate_phrase_boundaries(scene[0], duration)
+            captions.extend(group_word_boundaries(phrase_bounds, cursor, LEAD))
+        else:
+            scene_bounds = boundaries[word_cursor:word_cursor + word_count]
+            captions.extend(group_word_boundaries(scene_bounds, 0.0, LEAD))
+        cursor += duration
+        word_cursor += word_count
+
+    total = audio_sec + LEAD + TAIL
+    if total > 60:
+        raise RuntimeError(f"Measured narration plus lead/tail is {total:.2f}s; exceeds the Short target.")
+    if total < 38:
+        raise RuntimeError(f"Measured narration is only {audio_sec:.2f}s; refusing to pad it into a fake 60s video.")
+
+    shots = []
+    cursor = 0.0
+    for index, ((_, title, pose, _), duration) in enumerate(zip(SCENES, durations), 1):
+        end = cursor + duration
+        shots.append({"start": round(cursor, 3), "end": round(end, 3),
+                      "layers": _layers(index, title, pose, [], duration)})
+        cursor = end
+    shots[-1]["end"] = round(total, 3)
+
+    project = {
+        "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
+        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
+        "captions": captions, "shots": shots, "sfx": [],
+        "reference_review": {
+            "author_id": "Physics Studio automated prototype",
+            "capability": {
+                "mode": "sample_target",
+                "environment": "GitHub Actions; Pillow-authored character art; pinned Stickman B1 renderer",
+                "limitations": [
+                    "No independent visual or audio acceptance has been performed.",
+                    "Prototype character art is not claimed to match the approved Ryan V4 B1 reference.",
+                ],
+            },
+        },
     }
-    (output/"project.json").write_text(json.dumps(project,indent=2),encoding="utf-8")
-    script=["# Newton's First Law: Why Do You Lurch in a Bus?","","**Class:** Class 9  ",
-      "**Topic:** Inertia and Newton's First Law  ","**Format:** Short — planned 60 seconds","","## Learning objectives",
-      "- Explain inertia using a familiar bus example.","- State Newton's First Law and connect inertia with mass.","",
-      "## Scene-by-scene narration"]
-    for i,(n,title,_,_) in enumerate(SCENES,1): script += [f"### Scene {i}: {title}","",n,""]
-    script += ["## Exam takeaway","","Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.","",
-      f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. Timing is from the generated WAV, not a word-count estimate."]
-    (output/"script.md").write_text("\n".join(script),encoding="utf-8")
-    (output/"measured-duration.txt").write_text(f"{total:.2f}",encoding="utf-8")
-    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
-      "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
-      "caption_count":len(captions),"scene_count":len(shots),"quality_status":"technical_candidate_only",
-      "visual_audio_review":"not_performed","gemini_api_used":False}
-    (output/"build-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    (output / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
+    script = [
+        "# Newton's First Law: Why Do You Lurch in a Bus?", "",
+        "**Class:** Class 9  ", "**Topic:** Inertia and Newton's First Law  ",
+        "**Format:** Short — target 60 seconds", "", "## Learning objectives",
+        "- Explain inertia using a familiar bus example.",
+        "- State Newton's First Law and connect inertia with mass.", "",
+        "## Scene-by-scene narration",
+    ]
+    for i, (narration_text, title, _, _) in enumerate(SCENES, 1):
+        script += [f"### Scene {i}: {title}", "", narration_text, ""]
+    script += [
+        "## Exam takeaway", "",
+        "Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.", "",
+        f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. "
+        "Caption timings are word-aligned only when Edge TTS provides word-boundary events.",
+    ]
+    (output / "script.md").write_text("\n".join(script), encoding="utf-8")
+    (output / "measured-duration.txt").write_text(f"{total:.2f}", encoding="utf-8")
+    report = {
+        "voice_backend": backend, "requested_voice": voice,
+        "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
+        "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
+        "caption_count": len(captions), "scene_count": len(shots),
+        "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
+        "gemini_api_used": False,
+    }
+    (output / "build-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
 def main():

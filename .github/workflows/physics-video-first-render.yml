@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: physics-video-first-render
+  group: physics-video-first-render-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
