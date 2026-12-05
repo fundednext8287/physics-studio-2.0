@@ -175,7 +175,8 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         mp3=temp/f"scene-{i:02d}.mp3"; bounds, backend=await _synthesize(narration,voice,mp3)
         wav=temp/f"scene-{i:02d}.wav"
         _run(["ffmpeg","-y","-loglevel","error","-i",str(mp3),"-ar","48000","-ac","2",str(wav)])
-        dur=_duration(wav); wavs.append(wav); durations.append(dur)\n        if not bounds: bounds=approximate_phrase_boundaries(narration,dur)
+        dur=_duration(wav); wavs.append(wav); durations.append(dur)
+        if not bounds: bounds=approximate_phrase_boundaries(narration,dur)
         for b in bounds:
             timed.append({"text":b.get("text",""),"offset":int(b.get("offset",0)),
                           "duration":int(b.get("duration",0)),"scene_offset":offset})
@@ -219,9 +220,11 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     for i,(n,title,_,_) in enumerate(SCENES,1): script += [f"### Scene {i}: {title}","",n,""]
     script += ["## Exam takeaway","","Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.","",
       f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. Timing is from the generated WAV, not a word-count estimate."]
-    (output/"script.md").write_text("\\n".join(script),encoding="utf-8")
+    (output/"script.md").write_text("\
+".join(script),encoding="utf-8")
     (output/"measured-duration.txt").write_text(f"{total:.2f}",encoding="utf-8")
-    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"edge_word_boundaries" if backend.startswith("Edge TTS") else "estimated_phrases_from_measured_audio",\n      "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
+    report={"voice_backend":backend,"requested_voice":voice,"caption_timing":"edge_word_boundaries" if backend.startswith("Edge TTS") else "estimated_phrases_from_measured_audio",
+      "narration_seconds":round(audio_sec,3),"timeline_seconds":round(total,3),
       "caption_count":len(captions),"scene_count":len(shots),"quality_status":"technical_candidate_only",
       "visual_audio_review":"not_performed","gemini_api_used":False}
     (output/"build-report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
