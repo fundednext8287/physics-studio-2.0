@@ -1,6 +1,6 @@
 """Build a review-only first Physics Short with the pinned Stickman B1 renderer."""
 from __future__ import annotations
-import argparse, asyncio, json, re, subprocess, wave
+import argparse, asyncio, json, re, shutil, subprocess, wave
 from pathlib import Path
 from typing import Any
 
@@ -174,6 +174,13 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     assets = output / "assets"
     _draw_assets(assets)
+    music_source = (Path(__file__).resolve().parents[1] /
+        ".agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/assets/b-audio-library/audio/music/bgm-morning.mp3")
+    if not music_source.is_file():
+        raise RuntimeError("Pinned renderer music asset bgm-morning.mp3 is missing.")
+    music_target = assets / "music" / "bgm-morning.mp3"
+    music_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(music_source, music_target)
 
     # One synthesis request avoids repeated service handshakes and rate limits.
     full_text = " ".join(scene[0] for scene in SCENES)
@@ -222,6 +229,10 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
         "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
         "captions": captions, "shots": shots, "sfx": [],
+        "ambience": [{
+            "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total, 3),
+            "gain": 0.08, "offset": 0, "loop": True, "fadeIn": 1.0, "fadeOut": 2.0,
+        }],
         "reference_review": {
             "author_id": "Physics Studio automated prototype",
             "capability": {
@@ -235,6 +246,13 @@ async def build(output: Path, voice: str = VOICE) -> dict[str, Any]:
         },
     }
     (output / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
+    (output / "CREDITS.md").write_text(
+        '"Morning" by Kevin MacLeod (incompetech.com)\n'
+        'Licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/\n'
+        'Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN2300003\n'
+        'Used as a quiet background bed, looped to the video timeline, mixed at gain 0.08, with 1s fade-in and 2s fade-out.\n',
+        encoding="utf-8",
+    )
     script = [
         "# Newton's First Law: Why Do You Lurch in a Bus?", "",
         "**Class:** Class 9  ", "**Topic:** Inertia and Newton's First Law  ",
