@@ -1,4 +1,5 @@
 """Consistent illustrated student and reusable classroom background assets."""
+import json
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
@@ -161,4 +162,25 @@ def generate_character_assets(directory: Path) -> list[Path]:
         target = directory / name
         draw_background(target, kind)
         made.append(target)
+
+    # Machine-readable identity/action registry consumed by the video pipeline.
+    # Keep semantic IDs stable; asset filenames remain implementation details.
+    manifest = {
+        "schema_version": 1,
+        "character_id": CHARACTER_ID,
+        "display_name": "Physics Student",
+        "quality_note": "Prototype illustrated assets; visual acceptance is still required.",
+        "actions": {
+            action_id: {
+                "asset": entry["asset"],
+                "expression": entry["expression"],
+                "action": entry["action"],
+            }
+            for action_id, entry in CHARACTER_ACTIONS.items()
+        },
+        "backgrounds": [name for name, _kind in backgrounds],
+    }
+    manifest_path = directory / "character_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    made.append(manifest_path)
     return made
