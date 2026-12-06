@@ -6,6 +6,7 @@ on:
       - "video-render/**"
       - "quality/**"
       - "visual/**"
+      - "integration/**"
     paths:
       - "scripts/first_physics_video.py"
       - "tests/test_first_physics_video.py"
