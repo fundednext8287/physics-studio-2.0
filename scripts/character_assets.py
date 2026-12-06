@@ -181,6 +181,6 @@ def generate_character_assets(directory: Path) -> list[Path]:
         "backgrounds": [name for name, _kind in backgrounds],
     }
     manifest_path = directory / "character_manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     made.append(manifest_path)
     return made
