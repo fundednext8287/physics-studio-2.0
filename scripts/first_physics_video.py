@@ -379,6 +379,12 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         },
     }
     (output / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
+    (output / "lip-sync-cues.json").write_text(json.dumps({
+        "character_id": "student_arya_v1", "timeline_seconds": round(total, 3),
+        "timing_source": "estimated_phrase_activity" if estimated_captions else "edge_word_boundary",
+        "renderer_mouth_frame_application": "not_yet_integrated",
+        "cues": mouth_cues, "validation_issues": lip_sync_issues,
+    }, indent=2), encoding="utf-8")
     (output / "CREDITS.md").write_text(
         '"Morning" by Kevin MacLeod (incompetech.com)\n'
         'Licensed under Creative Commons Attribution 4.0 (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/\n'
