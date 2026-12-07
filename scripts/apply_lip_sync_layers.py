@@ -87,6 +87,41 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
 
     if layer_count == 0:
         raise ValueError("No visible speaking character layers were found in the scene plan.")
+
+    # Add native portrait intent and complete layer coverage after mouth variants
+    # exist, so every generated speaking pose is included in the visibility map.
+    if project.get("style") in {"B1", "B2", "B3"} and project.get("height", 0) > project.get("width", 0):
+        design_height = 1280 * project["height"] / project["width"]
+        safe_x, safe_y = 1280 * 0.06, design_height * 0.08
+        safe_w = 1280 * (1 - 0.06 - 0.12)
+        safe_bottom = design_height * (1 - 0.08 - 0.18)
+        caption_y = safe_bottom - (64 * 0.75 + 16)
+        caption_band_top = caption_y - 64 * 0.5 - 18 - 48
+        region = {"x": safe_x, "y": safe_y, "w": safe_w,
+                  "h": caption_band_top - 24 - safe_y}
+        for shot_index, shot in enumerate(project.get("shots", []), 1):
+            background_ids, regions = [], []
+            for layer_index, layer in enumerate(shot.get("layers", []), 1):
+                layer.setdefault("id", f"scene-{shot_index}-layer-{layer_index}")
+                if layer.get("type") == "image" and "background_" in str(layer.get("path", "")):
+                    background_ids.append(layer["id"])
+                    continue
+                role = "actor" if layer.get("character_id") else (
+                    "prop" if layer.get("type") == "image" else "information"
+                )
+                regions.append({
+                    "id": f"scene-{shot_index}-region-{layer_index}",
+                    "role": role,
+                    "layer_ids": [layer["id"]],
+                    "region": dict(region),
+                    "intent": f"Keep this {role} layer visible in the vertical composition, with its complete teaching action readable above the caption band.",
+                })
+            shot["portrait"] = {
+                "intent": "The heading sits in the upper safe stage, characters and demonstrations occupy the central picture area, and captions remain in a separate lower band.",
+                "background_ids": background_ids,
+                "regions": regions,
+            }
+
     project_path.write_text(json.dumps(project, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     timing_source = cue_data.get("timing_source", "unknown")
     report = {
