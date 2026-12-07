@@ -1,0 +1,81 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.apply_lip_sync_layers import apply_lip_sync_layers
+from scripts.character_studio import generate_studio_assets
+
+class ApplyLipSyncLayersTests(unittest.TestCase):
+    def _fixture(self, root: Path):
+        assets = root / "assets"
+        generate_studio_assets(assets)
+        actor = {
+            "type": "image", "id": "student-scene-1",
+            "character_id": "student_arya_v1", "character_action_id": "idle",
+            "character_expression_id": "happy", "path": "assets/student_arya_v1__idle.png",
+            "x": 760, "y": 155, "w": 330,
+            "keys": [{"t": 0, "x": 760, "y": 155, "angle": 0},
+                     {"t": 2, "x": 780, "y": 160, "angle": 0.1}],
+        }
+        project = {"width":1280,"height":720,"fps":30,
+                   "shots":[{"start":10.0,"end":12.0,"layers":[actor]}]}
+        cues = {"character_id":"student_arya_v1","timeline_seconds":12,
+                "timing_source":"estimated_phrase_activity",
+                "cues":[
+                    {"character_id":"student_arya_v1","start":10.2,"end":10.5,"mouth_shape":"wide_open","source":"estimated_phrase_activity"},
+                    {"character_id":"student_arya_v1","start":10.5,"end":10.8,"mouth_shape":"closed","source":"estimated_phrase_activity"},
+                ]}
+        project_path=root/"project.json"; cues_path=root/"lip-sync-cues.json"
+        project_path.write_text(json.dumps(project),encoding="utf-8")
+        cues_path.write_text(json.dumps(cues),encoding="utf-8")
+        (root/"build-report.json").write_text(json.dumps({"lip_sync":{}}),encoding="utf-8")
+        return project_path,cues_path
+
+    def test_creates_shot_relative_layers_for_cues_and_silence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); project_path,cues_path=self._fixture(root)
+            report=apply_lip_sync_layers(project_path,cues_path)
+            project=json.loads(project_path.read_text())
+            layers=project["shots"][0]["layers"]
+            self.assertEqual(len(layers),4)
+            self.assertEqual([x["lip_sync_mouth_shape"] for x in layers],
+                             ["smile","wide_open","closed","smile"])
+            self.assertEqual([(x["from"],x["to"]) for x in layers],
+                             [(0.0,0.2),(0.2,0.5),(0.5,0.8),(0.8,2.0)])
+            self.assertTrue(all((root/x["path"]).is_file() for x in layers))
+            self.assertEqual(layers[1]["keys"],layers[2]["keys"])
+            self.assertTrue(report["applied"])
+            self.assertEqual(report["mouth_layer_count"],4)
+            self.assertEqual(report["mouth_shapes_applied"],["closed","smile","wide_open"])
+            metadata=json.loads(cues_path.read_text())
+            self.assertEqual(metadata["renderer_mouth_frame_application"],
+                             "native_renderer_pose_variants")
+            build=json.loads((root/"build-report.json").read_text())
+            self.assertEqual(build["lip_sync"]["renderer_mouth_frame_application"],
+                             "native_renderer_pose_variants")
+
+    def test_clips_cues_to_shot_and_rejects_overlaps(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); project_path,cues_path=self._fixture(root)
+            cues=json.loads(cues_path.read_text())
+            cues["cues"]=[
+                {"character_id":"student_arya_v1","start":9.8,"end":10.3,"mouth_shape":"small_open","source":"test"},
+                {"character_id":"student_arya_v1","start":11.7,"end":12.2,"mouth_shape":"wide_open","source":"test"},
+            ]
+            cues_path.write_text(json.dumps(cues))
+            apply_lip_sync_layers(project_path,cues_path)
+            layers=json.loads(project_path.read_text())["shots"][0]["layers"]
+            self.assertEqual([(x["from"],x["to"]) for x in layers],[(0.0,0.3),(1.7,2.0)])
+
+    def test_unknown_mouth_shape_fails_before_render(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp); project_path,cues_path=self._fixture(root)
+            cues=json.loads(cues_path.read_text())
+            cues["cues"][0]["mouth_shape"]="unrecognised"
+            cues_path.write_text(json.dumps(cues))
+            with self.assertRaisesRegex(ValueError,"Unsupported mouth shape"):
+                apply_lip_sync_layers(project_path,cues_path)
+
+if __name__=="__main__":
+    unittest.main()
