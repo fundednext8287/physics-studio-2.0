@@ -92,7 +92,9 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
     report = {
         "applied": True,
         "method": "native Stickman full-pose image layers with shot-relative from/to visibility",
-        "mouth_layer_count": layer_count,\n        "speaking_character_ids": sorted(speaking_counts),\n        "mouth_layers_by_character": speaking_counts,
+        "mouth_layer_count": layer_count,
+        "speaking_character_ids": sorted(speaking_counts),
+        "mouth_layers_by_character": speaking_counts,
         "mouth_shapes_applied": sorted(used_shapes),
         "cue_count": len(cues),
         "timing_source": timing_source,
