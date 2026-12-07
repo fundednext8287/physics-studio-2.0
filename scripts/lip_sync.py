@@ -82,7 +82,7 @@ def validate_mouth_cues(cues: list[dict[str, Any]], timeline_seconds: float) -> 
             if cue["end"] > timeline_seconds + 0.02:
                 issues.append(f"{character_id} cue {index} exceeds the video timeline.")
             if cue["mouth_shape"] not in {"closed", "small_open", "wide_open", "smile"}:
-                issues.append(f"{character_id} cue {index} uses an unknown mouth cue.")
+                issues.append(f"{character_id} cue {index} uses an unknown mouth shape.")
             if cue["start"] < previous_end - 0.02:
                 issues.append(f"{character_id} cue {index} overlaps the previous cue.")
             previous_end = max(previous_end, cue["end"])
