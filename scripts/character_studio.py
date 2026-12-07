@@ -182,7 +182,7 @@ def generate_studio_assets(directory: Path) -> dict:
         "actions": {},
         "expressions": list(EXPRESSIONS),
         "mouth_shapes": list(MOUTH_SHAPES),
-        "lip_sync_status": "mouth-shape sprites are applied to rendered video frames by scripts/render_lip_sync.py; timing is cue-based, not phoneme-accurate",
+        "lip_sync_status": "per-action mouth sprites are selected by native renderer layer timing; cue timing is phrase-estimated or word-boundary-based, not phoneme-accurate",
     }
     for cid, spec in CHARACTERS.items():
         manifest["characters"][cid] = {"display_name": spec["name"], "consistent_identity": True}
@@ -193,14 +193,27 @@ def generate_studio_assets(directory: Path) -> dict:
             mouth = "wide_open" if action_id == "talking" else "smile"
             name = f"{cid}__{action_id}.png"
             draw_character(directory / name, cid, pose, expression, mouth)
-            if action_id == "seatbelt_restrained":
-                belt = Image.open(directory / name).convert("RGBA")
+            def add_seatbelt(target: Path) -> None:
+                belt = Image.open(target).convert("RGBA")
                 bd = ImageDraw.Draw(belt)
                 bd.line((195, 270, 365, 490), fill="#D94F3D", width=34)
                 bd.line((195, 270, 365, 490), fill="#F7C65B", width=10)
                 bd.rounded_rectangle((270, 365, 325, 420), radius=10, fill="#4B5968", outline=INK, width=7)
-                belt.save(directory / name)
-            manifest["actions"][action_id] = {"asset_template": f"<character_id>__{action_id}.png"}
+                belt.save(target)
+            if action_id == "seatbelt_restrained":
+                add_seatbelt(directory / name)
+            # Full-pose variants let the pinned renderer select mouth art using
+            # its own shot-relative visibility and actor transform, avoiding a
+            # second coordinate system or a post-render pixel overlay.
+            for mouth_shape in MOUTH_SHAPES:
+                variant = directory / f"{cid}__{action_id}__mouth_{mouth_shape}.png"
+                draw_character(variant, cid, pose, expression, mouth_shape)
+                if action_id == "seatbelt_restrained":
+                    add_seatbelt(variant)
+            manifest["actions"][action_id] = {
+                "asset_template": f"<character_id>__{action_id}.png",
+                "mouth_asset_template": f"<character_id>__{action_id}__mouth_<mouth_shape>.png",
+            }
         # Mouth shape bank is generated for each identity and is ready for future phoneme scheduling.
         for mouth in MOUTH_SHAPES:
             name = f"{cid}__mouth_{mouth}.png"
