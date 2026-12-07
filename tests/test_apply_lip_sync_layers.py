@@ -68,6 +68,24 @@ class ApplyLipSyncLayersTests(unittest.TestCase):
             layers=json.loads(project_path.read_text())["shots"][0]["layers"]
             self.assertEqual([(x["from"],x["to"]) for x in layers],[(0.0,0.3),(0.3,1.7),(1.7,2.0)])
 
+    def test_portrait_descriptors_cover_all_non_background_layers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project_path, cues_path = self._fixture(root)
+            project = json.loads(project_path.read_text())
+            project["width"], project["height"] = 720, 1280
+            bg = {"type":"image","id":"scene-background","path":"assets/background_story_portrait.png","x":0,"y":0,"w":720}
+            (root/"assets/background_story_portrait.png").write_bytes(b"image")
+            project["shots"][0]["layers"].insert(0,bg)
+            project_path.write_text(json.dumps(project))
+            apply_lip_sync_layers(project_path,cues_path)
+            shot=json.loads(project_path.read_text())["shots"][0]
+            covered={layer_id for region in shot["portrait"]["regions"] for layer_id in region["layer_ids"]}
+            non_background={layer["id"] for layer in shot["layers"] if layer["id"] != "scene-background"}
+            self.assertEqual(covered,non_background)
+            self.assertEqual(shot["portrait"]["background_ids"],["scene-background"])
+            self.assertTrue(shot["portrait"]["intent"])
+
     def test_applies_simultaneous_speaker_cues_to_each_visible_character(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
