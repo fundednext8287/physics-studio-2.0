@@ -127,6 +127,10 @@ def draw_character(path: Path, character_id: str, action: str = "idle",
         d.ellipse(box, fill="#6B2932", outline=INK, width=5)
         if mouth == "wide_open":
             d.arc((258, 196, 302, 229), 10, 170, fill="#E88A91", width=5)
+    elif mouth == "closed":
+        # A genuinely closed neutral mouth is required for the frame compositor;
+        # do not silently draw the default smile for the "closed" sprite.
+        d.line((262, 211, 298, 211), fill=INK, width=6)
     elif expression == "confused":
         d.arc((258, 194, 305, 228), 205, 335, fill=INK, width=6)
     else:
@@ -178,7 +182,7 @@ def generate_studio_assets(directory: Path) -> dict:
         "actions": {},
         "expressions": list(EXPRESSIONS),
         "mouth_shapes": list(MOUTH_SHAPES),
-        "lip_sync_status": "mouth-shape asset bank generated; frame-accurate audio synchronization not yet implemented",
+        "lip_sync_status": "mouth-shape sprites are applied to rendered video frames by scripts/render_lip_sync.py; timing is cue-based, not phoneme-accurate",
     }
     for cid, spec in CHARACTERS.items():
         manifest["characters"][cid] = {"display_name": spec["name"], "consistent_identity": True}
