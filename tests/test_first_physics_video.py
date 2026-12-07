@@ -90,6 +90,29 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertEqual(len(graphic["keys"]), 2)
         self.assertNotEqual(graphic["keys"][0]["x"], graphic["keys"][1]["x"])
 
+    def test_all_scenes_are_recomposed_for_vertical_shorts(self):
+        for scene_index in range(1, 9):
+            layers = _layers(scene_index, "PORTRAIT TEST", "student_idle.png", [], 5.0)
+            background = next(layer for layer in layers if layer.get("path", "").endswith("_portrait.png"))
+            self.assertEqual(background["x"], 0)
+            self.assertEqual(background["y"], 0)
+            self.assertEqual(background["w"], 720)
+            actors = [layer for layer in layers if layer.get("character_id")]
+            self.assertTrue(all(0 <= layer["x"] <= 535 for layer in actors))
+            self.assertTrue(all(layer["y"] >= 390 for layer in actors))
+            self.assertTrue(all(layer["w"] <= 200 for layer in actors))
+
+    def test_three_character_scenes_use_separate_portrait_columns(self):
+        layers = _layers(5, "NEWTON'S FIRST LAW", "student_explaining.png", [], 5.0)
+        actors = {layer["character_id"]: layer for layer in layers if layer.get("character_id")}
+        self.assertEqual(set(actors), {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
+        xs = [actors[key]["x"] for key in sorted(actors)]
+        self.assertEqual(xs, [28, 505, 260] if False else [260, 28, 505])
+        self.assertLess(actors["student_kabir_v1"]["x"] + actors["student_kabir_v1"]["w"],
+                        actors["student_arya_v1"]["x"])
+        self.assertLess(actors["student_arya_v1"]["x"] + actors["student_arya_v1"]["w"],
+                        actors["teacher_meera_v1"]["x"])
+
     def test_three_distinct_characters_are_staged_in_real_video_scenes(self):
         cast_ids = {"student_arya_v1"}
         for scene_index in range(1, 9):
