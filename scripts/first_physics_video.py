@@ -1,12 +1,14 @@
 """Build a review-only first Physics Short with the pinned Stickman B1 renderer."""
 from __future__ import annotations
-import argparse, asyncio, json, re, shutil, subprocess, wave
+import argparse, asyncio, json, os, re, shutil, subprocess, wave
 from pathlib import Path
 from typing import Any
 if __package__:
     from .character_assets import generate_character_assets
+    from .tts_backends import synthesize as synthesize_offline_tts
 else:
     from character_assets import generate_character_assets
+    from tts_backends import synthesize as synthesize_offline_tts
 
 VOICE = "en-IN-PrabhatNeural"
 LEAD, TAIL = 0.12, 0.30
@@ -149,6 +151,31 @@ def _draw_assets(directory: Path) -> None:
 
 EDGE_TTS_UNAVAILABLE = False
 
+async def _synthesize_selected(text: str, voice: str, output: Path, rate: str = VOICE_RATE,
+                            backend: str | None = None) -> tuple[list[dict[str, Any]], str, Path]:
+    """Select Edge (default) or an explicitly configured local WAV backend.
+
+    Offline backends do not expose verified word-boundary events, so captions
+    are estimated from measured audio duration. An explicitly selected backend
+    failure is surfaced; it never silently changes the user's voice engine.
+    """
+    selected = (backend or os.getenv("TTS_BACKEND", "edge")).strip().lower()
+    if selected in {"edge", "gtts"}:
+        mp3 = output.with_suffix(".mp3")
+        boundaries, label = await _synthesize(text, voice, mp3, rate)
+        return boundaries, label, mp3
+    if selected not in {"kokoro", "piper", "ttsgen"}:
+        raise ValueError(f"Unsupported TTS_BACKEND: {selected}")
+    wav_path = output.with_name("narration-offline.wav")
+    metadata = synthesize_offline_tts(
+        text, wav_path, selected,
+        voice=os.getenv("KOKORO_VOICE") or None,
+        speed=float(os.getenv("TTS_SPEED", "1.0")),
+        piper_model=os.getenv("PIPER_MODEL") or None,
+    )
+    return [], f"{selected} local ({metadata['generation_seconds']:.2f}s synthesis)", wav_path
+
+
 async def _synthesize(text: str, voice: str, mp3: Path, rate: str = VOICE_RATE) -> tuple[list[dict[str, Any]], str]:
     global EDGE_TTS_UNAVAILABLE
     if not EDGE_TTS_UNAVAILABLE:
@@ -249,10 +276,11 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
 
     # One synthesis request avoids repeated service handshakes and rate limits.
     full_text = " ".join(scene[0] for scene in SCENES)
-    mp3 = output / "narration.mp3"
-    boundaries, backend = await _synthesize(full_text, voice, mp3, rate)
     narration = output / "narration.wav"
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp3),
+    boundaries, backend, source_audio = await _synthesize_selected(
+        full_text, voice, narration, rate
+    )
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source_audio),
           "-ar", "48000", "-ac", "2", str(narration)])
     audio_sec = _duration(narration)
 
@@ -340,11 +368,12 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     edge_backend = backend.startswith("Edge TTS")
     report = {
         "voice_backend": backend, "requested_voice": voice,
-        "tts_synthesis_rate": rate if edge_backend else "not_supported_by_gtts_fallback",
-        "tts_rate_status": "passed_to_edge_tts" if edge_backend else "not_applied_fallback",
+        "tts_synthesis_rate": rate if edge_backend else "not_applied_to_selected_backend",
+        "tts_rate_status": "passed_to_edge_tts" if edge_backend else "not_applied",
         "preview_post_rate": "unchanged; source narration preserved",
         "voice_rate": rate if edge_backend else "not_applied",
         "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
+        "tts_backend_selection": os.getenv("TTS_BACKEND", "edge").strip().lower(),
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",

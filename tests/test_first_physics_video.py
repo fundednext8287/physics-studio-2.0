@@ -1,4 +1,4 @@
-import unittest
+import unittest\nimport asyncio\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nfrom unittest.mock import AsyncMock, patch\nfrom scripts.first_physics_video import _synthesize_selected
 from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
@@ -67,4 +67,30 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertIn("motion", concept)
         self.assertIn("dono mein", concept)
 
-if __name__== "__main__": unittest.main()
+
+    def test_edge_is_the_default_backend(self):
+        with patch.dict("os.environ", {}, clear=True), patch(
+            "scripts.first_physics_video._synthesize", new_callable=AsyncMock,
+            return_value=([], "Edge TTS en-IN-PrabhatNeural")
+        ) as edge:
+            result = asyncio.run(_synthesize_selected("hello", "voice", Path("narration.wav")))
+        edge.assert_awaited_once()
+        self.assertEqual(result[1], "Edge TTS en-IN-PrabhatNeural")
+        self.assertEqual(result[2].suffix, ".mp3")
+
+    def test_explicit_offline_backend_uses_wav_adapter_and_no_word_alignment_claim(self):
+        with TemporaryDirectory() as tmp, patch.dict("os.environ", {"TTS_BACKEND": "kokoro"}, clear=True), patch(
+            "scripts.first_physics_video.synthesize_offline_tts",
+            return_value={"generation_seconds": 1.25}
+        ) as local:
+            result = asyncio.run(_synthesize_selected("namaste physics", "voice", Path(tmp) / "narration.wav"))
+            local.assert_called_once()
+            self.assertEqual(result[0], [])
+            self.assertIn("kokoro local", result[1])
+            self.assertEqual(result[2].name, "narration-offline.wav")
+
+    def test_unknown_tts_backend_fails_instead_of_silently_falling_back(self):
+        with patch.dict("os.environ", {"TTS_BACKEND": "made-up"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "Unsupported TTS_BACKEND"):
+                asyncio.run(_synthesize_selected("hello", "voice", Path("narration.wav")))
+\nif __name__== "__main__": unittest.main()
