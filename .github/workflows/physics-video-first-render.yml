@@ -9,9 +9,11 @@ on:
       - "integration/**"
     paths:
       - "scripts/first_physics_video.py"
+      - "scripts/character_studio.py"
+      - "scripts/apply_lip_sync_layers.py"
       - "tests/test_first_physics_video.py"
-      - "tests/test_character_assets.py"
-      - "scripts/character_assets.py"
+      - "tests/test_character_studio.py"
+      - "tests/test_apply_lip_sync_layers.py"
       - ".github/workflows/physics-video-first-render.yml"
   workflow_dispatch:
 
@@ -38,7 +40,7 @@ jobs:
       - name: Install TTS and drawing dependencies
         run: |
           python -m pip install --disable-pip-version-check edge-tts gTTS Pillow
-          python -m unittest tests.test_first_physics_video -v
+          python -m unittest tests.test_first_physics_video tests.test_character_studio tests.test_apply_lip_sync_layers -v
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -55,22 +57,19 @@ jobs:
           npm run doctor -- --style B1
       - name: Build lesson, original character art and measured narration
         run: python scripts/first_physics_video.py --output-dir "$RUNNER_TEMP/physics-first-video"
+      - name: Compile mouth animation into native renderer layers
+        run: |
+          python scripts/apply_lip_sync_layers.py \
+            --project "$RUNNER_TEMP/physics-first-video/project.json" \
+            --cues "$RUNNER_TEMP/physics-first-video/lip-sync-cues.json"
       - name: Validate Stickman project
         working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
         run: node scripts/autopilot.mjs validate "$RUNNER_TEMP/physics-first-video/project.json"
-      - name: Render review candidate
+      - name: Render review candidate with animated mouth poses
         working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
         run: |
           RENDER_SECONDS="$(cat "$RUNNER_TEMP/physics-first-video/measured-duration.txt")"
           node scripts/autopilot.mjs preview "$RUNNER_TEMP/physics-first-video/project.json" --seconds "$RENDER_SECONDS"
-      - name: Apply audio-timed character mouth animation
-        run: |
-          python scripts/render_lip_sync.py \
-            --project "$RUNNER_TEMP/physics-first-video/project.json" \
-            --video "$RUNNER_TEMP/physics-first-video/output/preview.mp4" \
-            --output "$RUNNER_TEMP/physics-first-video/output/preview-lipsync.mp4"
-          mv "$RUNNER_TEMP/physics-first-video/output/preview-lipsync.mp4" \
-             "$RUNNER_TEMP/physics-first-video/output/preview.mp4"
       - name: Upload MP4 and complete source package
         uses: actions/upload-artifact@v4
         with:
