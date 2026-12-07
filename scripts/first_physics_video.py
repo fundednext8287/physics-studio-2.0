@@ -339,7 +339,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
             scene_bounds = boundaries[word_cursor:word_cursor + word_count]
             captions.extend(group_word_boundaries(scene_bounds, 0.0, LEAD))
             mouth_cues.extend(cues_from_word_boundaries(
-                scene_bounds, offset_seconds=cursor, lead_seconds=LEAD,
+                scene_bounds, offset_seconds=0.0, lead_seconds=LEAD,
                 character_id="student_arya_v1"))
         cursor += duration
         word_cursor += word_count
