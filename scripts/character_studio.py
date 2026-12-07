@@ -42,6 +42,7 @@ ACTIONS = {
     "push_object": "push",
     "celebrate": "celebrate",
     "talking": "talk",
+    "seatbelt_restrained": "recoil",
 }
 
 EXPRESSIONS = ("neutral", "happy", "confused", "surprised", "talking")
@@ -188,6 +189,13 @@ def generate_studio_assets(directory: Path) -> dict:
             mouth = "wide_open" if action_id == "talking" else "smile"
             name = f"{cid}__{action_id}.png"
             draw_character(directory / name, cid, pose, expression, mouth)
+            if action_id == "seatbelt_restrained":
+                belt = Image.open(directory / name).convert("RGBA")
+                bd = ImageDraw.Draw(belt)
+                bd.line((195, 270, 365, 490), fill="#D94F3D", width=34)
+                bd.line((195, 270, 365, 490), fill="#F7C65B", width=10)
+                bd.rounded_rectangle((270, 365, 325, 420), radius=10, fill="#4B5968", outline=INK, width=7)
+                belt.save(directory / name)
             manifest["actions"][action_id] = {"asset_template": f"<character_id>__{action_id}.png"}
         # Mouth shape bank is generated for each identity and is ready for future phoneme scheduling.
         for mouth in MOUTH_SHAPES:
