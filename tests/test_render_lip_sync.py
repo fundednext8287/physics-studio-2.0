@@ -51,7 +51,7 @@ class RenderLipSyncTests(unittest.TestCase):
             self.assertEqual(set(patches),{"closed","small_open","wide_open","smile"})
             self.assertEqual(patches["wide_open"].size,(47,36))
             self.assertIsNotNone(ImageChops.difference(
-                patches["closed"],patches["smile"]).getbbox())
+                patches["closed"].convert("RGB"),patches["smile"].convert("RGB")).getbbox())
 
 if __name__=="__main__":
     unittest.main()
