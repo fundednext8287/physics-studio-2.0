@@ -232,17 +232,23 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
 # Arya is the learner experiencing the event; Kabir challenges/predicts;
 # Meera enters as the teacher to explain and consolidate the law.
 CAST_BY_SCENE = {
-    1: (("student_kabir_v1", "idle", "happy", 210, 185, "classmate observes the bus with Arya"),),
-    2: (("student_kabir_v1", "surprised_recoil", "surprised", 190, 180, "Kabir reacts and compares his motion with Arya"),),
-    3: (("student_kabir_v1", "question_confused", "confused", 190, 175, "Kabir asks whether a backward force is acting"),),
-    4: (("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera introduces inertia while Arya listens"),),
-    5: (("student_kabir_v1", "explain_point", "happy", 190, 175, "Kabir points to the law statement"),
-        ("teacher_meera_v1", "explain_point", "happy", 480, 155, "Meera teaches the formal statement")),
-    6: (("student_kabir_v1", "seatbelt_restrained", "surprised", 180, 175, "Kabir demonstrates why the seat belt matters"),
-        ("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera identifies the restraining external force")),
-    7: (("student_kabir_v1", "push_object", "happy", 190, 180, "Kabir joins the trolley comparison")),
-    8: (("student_kabir_v1", "celebrate", "happy", 170, 175, "Kabir celebrates the correct exam takeaway"),
-        ("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera reinforces the final concept")),
+    1: [{"character_id":"student_kabir_v1","action_id":"idle","expression":"happy","x":210,"y":185,"reason":"classmate observes the bus with Arya"}],
+    2: [{"character_id":"student_kabir_v1","action_id":"surprised_recoil","expression":"surprised","x":190,"y":180,"reason":"Kabir reacts and compares his motion with Arya"}],
+    3: [{"character_id":"student_kabir_v1","action_id":"question_confused","expression":"confused","x":190,"y":175,"reason":"Kabir asks whether a backward force is acting"}],
+    4: [{"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera introduces inertia while Arya listens"}],
+    5: [
+        {"character_id":"student_kabir_v1","action_id":"explain_point","expression":"happy","x":190,"y":175,"reason":"Kabir points to the law statement"},
+        {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":480,"y":155,"reason":"Meera teaches the formal statement"},
+    ],
+    6: [
+        {"character_id":"student_kabir_v1","action_id":"seatbelt_restrained","expression":"surprised","x":180,"y":175,"reason":"Kabir demonstrates why the seat belt matters"},
+        {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera identifies the restraining external force"},
+    ],
+    7: [{"character_id":"student_kabir_v1","action_id":"push_object","expression":"happy","x":190,"y":180,"reason":"Kabir joins the trolley comparison"}],
+    8: [
+        {"character_id":"student_kabir_v1","action_id":"celebrate","expression":"happy","x":170,"y":175,"reason":"Kabir celebrates the correct exam takeaway"},
+        {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera reinforces the final concept"},
+    ],
 }
 
 def _supporting_actor(scene_index: int, character_id: str, action_id: str,
@@ -314,9 +320,10 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     ]
     # Add the supporting cast as visible, full-body actors in the actual shot.
     # Their semantic action and motion reason describe a story beat, not decoration.
-    for character_id, cast_action, expression, cast_x, cast_y, reason in CAST_BY_SCENE[index]:
-        layers.append(_supporting_actor(index, character_id, cast_action,
-                                        expression, cast_x, cast_y, reason))
+    for actor in CAST_BY_SCENE[index]:
+        layers.append(_supporting_actor(
+            index, actor["character_id"], actor["action_id"],
+            actor["expression"], actor["x"], actor["y"], actor["reason"]))
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
           "keys":[{"t":0,"x":70},{"t":max(0.2,duration-0.25),"x":180 if index==2 else 100}]})
@@ -433,7 +440,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "character_cast": {
             "required_character_ids": ["student_arya_v1", "student_kabir_v1", "teacher_meera_v1"],
             "scene_cast": {
-                str(scene_index): ["student_arya_v1"] + [entry[0] for entry in CAST_BY_SCENE[scene_index]]
+                str(scene_index): ["student_arya_v1"] + [entry["character_id"] for entry in CAST_BY_SCENE[scene_index]]
                 for scene_index in range(1, 9)
             },
             "meaningful_interaction_required": True,
