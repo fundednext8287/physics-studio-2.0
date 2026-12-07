@@ -63,6 +63,14 @@ jobs:
         run: |
           RENDER_SECONDS="$(cat "$RUNNER_TEMP/physics-first-video/measured-duration.txt")"
           node scripts/autopilot.mjs preview "$RUNNER_TEMP/physics-first-video/project.json" --seconds "$RENDER_SECONDS"
+      - name: Apply audio-timed character mouth animation
+        run: |
+          python scripts/render_lip_sync.py \
+            --project "$RUNNER_TEMP/physics-first-video/project.json" \
+            --video "$RUNNER_TEMP/physics-first-video/output/preview.mp4" \
+            --output "$RUNNER_TEMP/physics-first-video/output/preview-lipsync.mp4"
+          mv "$RUNNER_TEMP/physics-first-video/output/preview-lipsync.mp4" \
+             "$RUNNER_TEMP/physics-first-video/output/preview.mp4"
       - name: Upload MP4 and complete source package
         uses: actions/upload-artifact@v4
         with:
