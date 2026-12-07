@@ -112,7 +112,7 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         broken = [dict(shot, layers=[layer for layer in shot["layers"]
                                     if layer.get("character_id") != "teacher_meera_v1"])
                   for shot in shots]
-        with self.assertRaisesRegex(RuntimeError, "missing from scene plan"):
+        with self.assertRaisesRegex(RuntimeError, "Scene 4 has fewer than two visible story characters"):
             validate_three_character_scene_cast(broken)
 
     def test_teacher_and_friend_have_story_specific_interaction_beats(self):
