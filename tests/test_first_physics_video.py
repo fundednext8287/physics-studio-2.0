@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 from scripts.first_physics_video import _synthesize_selected
-from scripts.first_physics_video import (CAST_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
+from scripts.first_physics_video import (CAST_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries, validate_three_character_scene_cast)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -102,6 +102,18 @@ class FirstPhysicsVideoTests(unittest.TestCase):
             self.assertTrue(all(layer.get("path", "").startswith("assets/") for layer in actors))
             self.assertTrue(all(layer.get("character_action_id") for layer in actors))
         self.assertEqual(cast_ids, {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
+
+    def test_build_gate_rejects_scene_plans_without_all_three_characters(self):
+        shots = [
+            {"layers": _layers(i, "SCENE", "student_idle.png", [], 5.0)}
+            for i in range(1, 9)
+        ]
+        validate_three_character_scene_cast(shots)
+        broken = [dict(shot, layers=[layer for layer in shot["layers"]
+                                    if layer.get("character_id") != "teacher_meera_v1"])
+                  for shot in shots]
+        with self.assertRaisesRegex(RuntimeError, "missing from scene plan"):
+            validate_three_character_scene_cast(broken)
 
     def test_teacher_and_friend_have_story_specific_interaction_beats(self):
         teacher_scenes = [i for i, cast in CAST_BY_SCENE.items()
