@@ -22,6 +22,9 @@ class CharacterStudioTests(unittest.TestCase):
                         self.assertEqual(im.mode, "RGBA")
                         self.assertEqual(im.size, (560, 700))
                         self.assertIsNotNone(im.getchannel("A").getbbox())
+                    for mouth_shape in MOUTH_SHAPES:
+                        variant = root / f"{character_id}__{action_id}__mouth_{mouth_shape}.png"
+                        self.assertTrue(variant.is_file(), variant.name)
 
     def test_mouth_shape_bank_and_lip_sync_limitation_are_explicit(self):
         with tempfile.TemporaryDirectory() as tmp:
