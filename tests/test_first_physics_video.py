@@ -57,6 +57,24 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         trolley = next(layer for layer in image_layers if layer.get("path") == "assets/trolley_comparison.png")
         self.assertLessEqual(trolley["x"] + trolley["w"], 760)
 
+    def test_scene_actions_include_motion_keyframes_not_only_static_poses(self):
+        for scene_index in range(1, 9):
+            layers = _layers(scene_index, "SCENE", "student_idle.png", [], 5.0)
+            actor = next(layer for layer in layers if layer.get("id") == f"student-scene-{scene_index}")
+            self.assertEqual(len(actor["keys"]), 2)
+            self.assertIn("x", actor["keys"][0])
+            self.assertIn("x", actor["keys"][1])
+            self.assertIn("y", actor["keys"][1])
+        bus_scene = _layers(2, "BUS ACCELERATES", "student_lean_back.png", [], 5.0)
+        bus = next(layer for layer in bus_scene if layer.get("path") == "assets/bus.png")
+        self.assertNotEqual(bus["keys"][0]["x"], bus["keys"][1]["x"])
+
+    def test_trolley_demonstration_has_a_motion_cue(self):
+        layers = _layers(7, "MORE MASS, MORE INERTIA", "student_push.png", [], 5.0)
+        graphic = next(layer for layer in layers if layer.get("path") == "assets/trolley_comparison.png")
+        self.assertEqual(len(graphic["keys"]), 2)
+        self.assertNotEqual(graphic["keys"][0]["x"], graphic["keys"][1]["x"])
+
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
 
