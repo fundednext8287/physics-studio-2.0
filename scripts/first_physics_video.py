@@ -430,7 +430,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),
                      "validated": not lip_sync_issues, "renderer_mouth_frame_application": "pending_post_render_compositor",
                      "compositor_module": "scripts/render_lip_sync.py",
-                     "post_render_compositing_required": True,\n                     "actor_transform_model": "Stickman smoothstep keyframes; top-left-origin rotation"},
+                     "post_render_compositing_required": True,
+                     "actor_transform_model": "Stickman smoothstep keyframes; top-left-origin rotation"},
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
         "gemini_api_used": False,
     }
