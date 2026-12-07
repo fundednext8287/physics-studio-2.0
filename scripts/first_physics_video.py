@@ -534,6 +534,13 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
                 key["x"] = 40 if key.get("x", 0) < 50 else 58
         elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
             layer.update({"x": 42, "y": 850, "w": 636})
+    # Stable IDs are required for native portrait visibility evidence.
+    for layer_index, layer in enumerate(layers, 1):
+        layer.setdefault("id", f"scene-{index}-layer-{layer_index}")
+    # Keep the heading inside the phone-safe picture area.
+    for layer in layers:
+        if layer.get("type") == "text":
+            layer["y"] = 205
     return layers
 
 def validate_three_character_scene_cast(shots: list[dict[str, Any]]) -> None:
@@ -592,7 +599,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     cursor = 0.0
     for index, ((_, title, pose, _), duration) in enumerate(zip(SCENES, durations), 1):
         end = cursor + duration
-        shots.append({"start": round(cursor, 3), "end": round(end, 3),
+        shots.append({"id": f"newtons-scene-{index}", "start": round(cursor, 3), "end": round(end, 3),
                       "layers": _layers(index, title, pose, [], duration)})
         cursor = end
     shots[-1]["end"] = round(total, 3)
