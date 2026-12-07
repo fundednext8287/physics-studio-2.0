@@ -46,7 +46,9 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         layers = _layers(6, "WHEN THE BUS BRAKES", "student_lean_forward.png", [], 8.0)
         actor = next(layer for layer in layers if layer.get("id") == "student-scene-6")
         image_paths = [layer.get("path") for layer in layers if layer.get("type") == "image"]
-        self.assertEqual(actor["path"], "assets/student_seatbelt.png")
+        self.assertEqual(actor["path"], "assets/student_arya_v1__seatbelt_restrained.png")
+        self.assertEqual(actor["character_id"], "student_arya_v1")
+        self.assertEqual(actor["character_action_id"], "seatbelt_restrained")
         self.assertNotIn("assets/seatbelt_overlay.png", image_paths)
 
     def test_trolley_scene_uses_one_self_contained_comparison_graphic(self):
@@ -68,6 +70,19 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         bus_scene = _layers(2, "BUS ACCELERATES", "student_lean_back.png", [], 5.0)
         bus = next(layer for layer in bus_scene if layer.get("path") == "assets/bus.png")
         self.assertNotEqual(bus["keys"][0]["x"], bus["keys"][1]["x"])
+
+    def test_each_scene_uses_a_semantic_character_action_id(self):
+        expected = {
+            1: "idle", 2: "surprised_recoil", 3: "question_confused",
+            4: "explain_point", 5: "explain_point", 6: "seatbelt_restrained",
+            7: "push_object", 8: "celebrate",
+        }
+        for scene_index, action_id in expected.items():
+            layers = _layers(scene_index, "SCENE", "student_idle.png", [], 5.0)
+            actor = next(layer for layer in layers if layer.get("id") == f"student-scene-{scene_index}")
+            self.assertEqual(actor["character_id"], "student_arya_v1")
+            self.assertEqual(actor["character_action_id"], action_id)
+            self.assertTrue(actor["path"].endswith(f"__{action_id}.png"))
 
     def test_trolley_demonstration_has_a_motion_cue(self):
         layers = _layers(7, "MORE MASS, MORE INERTIA", "student_push.png", [], 5.0)
