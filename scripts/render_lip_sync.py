@@ -27,6 +27,7 @@ def interpolate_actor(layer: dict[str, Any], local_time: float) -> tuple[float, 
         lt, rt = float(left.get("t", 0)), float(right.get("t", 0))
         if local_time <= rt:
             ratio = 0.0 if rt <= lt else (local_time - lt) / (rt - lt)
+            ratio = ratio * ratio * (3.0 - 2.0 * ratio)  # match Stickman keyState smoothstep
             def mix(key: str, fallback: float = 0.0) -> float:
                 return float(left.get(key, fallback)) + (float(right.get(key, fallback)) - float(left.get(key, fallback))) * ratio
             return mix("x", bx), mix("y", by), mix("angle")
@@ -56,14 +57,16 @@ def load_mouth_patches(assets_dir: Path, character_id: str, width: int):
     return patches
 
 def mouth_position(actor: dict[str, Any], local_time: float):
-    x, y, _angle = interpolate_actor(actor, local_time)
+    x, y, angle = interpolate_actor(actor, local_time)
     scale = float(actor.get("w", 330)) / 560.0
-    # Keep the face sprite anchored to the image's local mouth point. The
-    # pinned renderer's tiny decorative rotation values have no documented
-    # transform contract, so applying a second rotation caused visible drift.
-    left = round(x + (MOUTH_CENTER[0] - (MOUTH_CROP[2]-MOUTH_CROP[0])/2) * scale)
-    top = round(y + (MOUTH_CENTER[1] - (MOUTH_CROP[3]-MOUTH_CROP[1])/2) * scale)
-    return left, top, 0.0
+    # Stickman applies ctx.translate(x,y) then ctx.rotate(angle), i.e. rotation
+    # around the image's top-left origin (not its centre).
+    cx, cy = MOUTH_CENTER
+    rx = cx * math.cos(angle) - cy * math.sin(angle)
+    ry = cx * math.sin(angle) + cy * math.cos(angle)
+    left = round(x + rx * scale - (MOUTH_CROP[2]-MOUTH_CROP[0]) * scale / 2)
+    top = round(y + ry * scale - (MOUTH_CROP[3]-MOUTH_CROP[1]) * scale / 2)
+    return left, top, angle
 
 def active_cue(cues: list[dict[str, Any]], cue_index: int, timestamp: float):
     while cue_index < len(cues) and float(cues[cue_index].get("end", 0)) <= timestamp:
