@@ -428,7 +428,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
         "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),
-                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "pending_post_render_compositor",\n                     "compositor_module": "scripts/render_lip_sync.py"},
+                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "pending_post_render_compositor",
+                     "compositor_module": "scripts/render_lip_sync.py"},
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
         "gemini_api_used": False,
     }
