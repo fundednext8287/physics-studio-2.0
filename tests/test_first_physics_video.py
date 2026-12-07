@@ -106,8 +106,8 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         layers = _layers(5, "NEWTON'S FIRST LAW", "student_explaining.png", [], 5.0)
         actors = {layer["character_id"]: layer for layer in layers if layer.get("character_id")}
         self.assertEqual(set(actors), {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
-        xs = [actors[key]["x"] for key in sorted(actors)]
-        self.assertEqual(xs, [28, 505, 260] if False else [260, 28, 505])
+        xs = sorted(layer["x"] for layer in actors.values())
+        self.assertEqual(xs, [28, 260, 505])
         self.assertLess(actors["student_kabir_v1"]["x"] + actors["student_kabir_v1"]["w"],
                         actors["student_arya_v1"]["x"])
         self.assertLess(actors["student_arya_v1"]["x"] + actors["student_arya_v1"]["w"],
