@@ -72,6 +72,14 @@ CHARACTER_NAMES = {
 }
 DIALOGUE_PAUSE_SEC = 0.14
 
+def renderer_voice_config() -> dict[str, Any]:
+    """Return only fields supported by the pinned Stickman B1 Voice schema.
+
+    Multi-character dialogue is already mixed into narration.wav; speaker identity
+    and timing live in the build report and mouth-cue manifest, not Voice metadata.
+    """
+    return {"path": "narration.wav", "lead": LEAD, "tail": TAIL}
+
 def _run(cmd: list[str]) -> str:
     return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -592,7 +600,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
 
     project = {
         "version": 1, "style": "B1", "width": 720, "height": 1280, "fps": 30,
-        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL, "mode": "multi_character_dialogue"},
+        "voice": renderer_voice_config(),
         "captions": captions, "shots": shots, "sfx": [],
         "character_cast": {
             "required_character_ids": ["student_arya_v1", "student_kabir_v1", "teacher_meera_v1"],
