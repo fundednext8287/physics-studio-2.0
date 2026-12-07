@@ -387,7 +387,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     (output / "lip-sync-cues.json").write_text(json.dumps({
         "character_id": "student_arya_v1", "timeline_seconds": round(total, 3),
         "timing_source": "estimated_phrase_activity" if estimated_captions else "edge_word_boundary",
-        "renderer_mouth_frame_application": "pending_post_render_compositor",
+        "renderer_mouth_frame_application": "pending_native_renderer_layers",
         "cues": mouth_cues, "validation_issues": lip_sync_issues,
     }, indent=2), encoding="utf-8")
     (output / "CREDITS.md").write_text(
@@ -429,9 +429,9 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "caption_count": len(captions), "scene_count": len(shots),
         "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),
                      "validated": not lip_sync_issues, "renderer_mouth_frame_application": "pending_post_render_compositor",
-                     "compositor_module": "scripts/render_lip_sync.py",
-                     "post_render_compositing_required": True,
-                     "actor_transform_model": "Stickman smoothstep keyframes; top-left-origin rotation"},
+                     "compositor_module": "scripts/apply_lip_sync_layers.py",
+                     "post_render_compositing_required": False,
+                     "actor_transform_model": "inherited from native renderer pose layers"},
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
         "gemini_api_used": False,
     }
