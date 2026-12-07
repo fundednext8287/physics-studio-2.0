@@ -16,6 +16,10 @@ class RenderLipSyncTests(unittest.TestCase):
         ]}
         self.assertEqual(interpolate_actor(layer,2),(30.0,40.0,0.1))
 
+    def test_actor_keyframes_match_renderer_smoothstep_easing(self):
+        layer={"keys":[{"t":0,"x":0,"y":0},{"t":4,"x":40,"y":80}]}
+        self.assertEqual(interpolate_actor(layer,1),(6.25,12.5,0.0))
+
     def test_actor_keyframe_clamps_before_and_after_animation(self):
         layer={"x":10,"y":20,"keys":[{"t":1,"x":15,"y":25},{"t":3,"x":35,"y":45}]}
         self.assertEqual(interpolate_actor(layer,0),(15.0,25.0,0.0))
@@ -42,6 +46,15 @@ class RenderLipSyncTests(unittest.TestCase):
             {"t":10,"x":200,"y":150,"angle":0},
         ]}
         self.assertEqual(mouth_position(actor,5),(270,192,0.0))
+
+    def test_mouth_position_follows_actor_rotation_about_renderer_origin(self):
+        actor={"x":791,"y":166,"w":330,"keys":[
+            {"t":0,"x":791,"y":166,"angle":0.18},
+            {"t":5,"x":791,"y":166,"angle":0.18},
+        ]}
+        x,y,angle=mouth_position(actor,2.5)
+        self.assertEqual((x,y),(907,303))
+        self.assertAlmostEqual(angle,0.18)
 
     def test_mouth_bank_has_distinct_shapes_and_expected_render_size(self):
         with tempfile.TemporaryDirectory() as tmp:
