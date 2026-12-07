@@ -73,24 +73,25 @@ def physics_claim_checks(data: dict[str, Any]) -> list[str]:
     """Return actionable warnings for topic-specific omissions/contradictions."""
     text = _text(data)
     topic = str(data.get("topic", "")).lower()
-    rules = next((v for k, v in FORMULA_RULES.items() if k in topic), None)
-    if not rules:
+    matched_rules = [v for k, v in FORMULA_RULES.items() if k in topic]
+    if not matched_rules:
         return ["No topic-specific rule pack exists yet; teacher review is mandatory."]
     issues = []
-    if rules["required_any"] and not any(term in text for term in rules["required_any"]):
-        issues.append("Missing a core concept statement: include one of " + ", ".join(rules["required_any"]) + ".")
-    for term in rules["required_all"]:
-        if term not in text:
-            issues.append(f"Missing required concept/context term: {term}.")
-    for pattern in rules["forbidden"]:
-        if re.search(pattern, text, re.IGNORECASE | re.DOTALL):
-            issues.append(f"Potentially incorrect Physics claim matches: {pattern}")
-    if rules["units"] and data.get("key_formulas"):
-        formula_text = " ".join(
-            str(x.get("symbols_and_units", "")) for x in data["key_formulas"] if isinstance(x, dict)
-        ).lower()
-        if not any(unit in formula_text for unit in rules["units"]):
-            issues.append("Formula metadata does not state a recognizable SI unit.")
+    formula_text = " ".join(
+        str(x.get("symbols_and_units", "")) for x in data.get("key_formulas", []) if isinstance(x, dict)
+    ).lower()
+    for rules in matched_rules:
+        if rules["required_any"] and not any(term in text for term in rules["required_any"]):
+            issues.append("Missing a core concept statement: include one of " + ", ".join(rules["required_any"]) + ".")
+        for term in rules["required_all"]:
+            if term not in text:
+                issues.append(f"Missing required concept/context term: {term}.")
+        for pattern in rules["forbidden"]:
+            if re.search(pattern, text, re.IGNORECASE | re.DOTALL):
+                issues.append(f"Potentially incorrect Physics claim matches: {pattern}")
+        if rules["units"] and data.get("key_formulas"):
+            if not any(unit in formula_text for unit in rules["units"]):
+                issues.append("Formula metadata does not state a recognizable SI unit.")
     return issues
 
 def story_structure_checks(data: dict[str, Any]) -> list[str]:
