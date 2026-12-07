@@ -117,17 +117,17 @@ class FirstPhysicsVideoTests(unittest.TestCase):
 
     def test_teacher_and_friend_have_story_specific_interaction_beats(self):
         teacher_scenes = [i for i, cast in CAST_BY_SCENE.items()
-                          if any(entry[0] == "teacher_meera_v1" for entry in cast)]
+                          if any(entry["character_id"] == "teacher_meera_v1" for entry in cast)]
         friend_scenes = [i for i, cast in CAST_BY_SCENE.items()
-                         if any(entry[0] == "student_kabir_v1" for entry in cast)]
+                         if any(entry["character_id"] == "student_kabir_v1" for entry in cast)]
         self.assertTrue({4, 5, 6, 8}.issubset(set(teacher_scenes)))
         self.assertTrue({1, 2, 3, 7, 8}.issubset(set(friend_scenes)))
         for cast in CAST_BY_SCENE.values():
-            for character_id, action_id, expression, x, y, reason in cast:
-                self.assertTrue(character_id in {"student_kabir_v1", "teacher_meera_v1"})
-                self.assertTrue(action_id)
-                self.assertTrue(expression)
-                self.assertTrue(reason.strip())
+            for actor in cast:
+                self.assertTrue(actor["character_id"] in {"student_kabir_v1", "teacher_meera_v1"})
+                self.assertTrue(actor["action_id"])
+                self.assertTrue(actor["expression"])
+                self.assertTrue(actor["reason"].strip())
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
