@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+from scripts.lesson_quality import audit_lesson
+
 from scripts.coding_agent import (
     AgentError,
     DEFAULT_MODEL,
@@ -173,6 +175,11 @@ def validate_script(data: Any, *, grade: str, topic: str, video_format: str) -> 
     if not isinstance(data["exam_takeaway"], str) or not data["exam_takeaway"].strip():
         raise AgentError("Exam takeaway is empty.")
     data["topic"] = topic
+    quality_report = audit_lesson(data)
+    critical = [item for item in quality_report["warnings"] if item.startswith("Potentially incorrect Physics claim")]
+    if critical:
+        raise AgentError("Physics validation found a potentially incorrect claim: " + "; ".join(critical))
+    data["quality_audit"] = quality_report
     return data
 
 
