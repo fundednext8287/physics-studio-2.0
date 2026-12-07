@@ -279,19 +279,34 @@ async def _synthesize_character_dialogue(output: Path, rate: str = VOICE_RATE):
             clip_mp3 = clips_dir / f"scene-{scene_number:02d}-line-{line_index+1:02d}.mp3"
             clip_wav = clip_mp3.with_suffix(".wav")
             boundaries: list[dict[str, Any]] = []
-            communicator = edge_tts.Communicate(
-                text, voice=CHARACTER_VOICES[speaker_id], rate=rate
-            )
-            with clip_mp3.open("wb") as stream:
-                async for chunk in communicator.stream():
-                    if chunk.get("type") == "audio":
-                        stream.write(chunk["data"])
-                    elif chunk.get("type") == "WordBoundary":
-                        data = chunk.get("data", chunk)
-                        if isinstance(data, dict) and "offset" in data:
-                            boundaries.append(data)
-            if not clip_mp3.is_file() or clip_mp3.stat().st_size < 1000:
-                raise RuntimeError(f"Empty dialogue audio for {CHARACTER_NAMES[speaker_id]}.")
+            last_error: Exception | None = None
+            for attempt in range(4):
+                boundaries.clear()
+                try:
+                    communicator = edge_tts.Communicate(
+                        text, voice=CHARACTER_VOICES[speaker_id], rate=rate
+                    )
+                    with clip_mp3.open("wb") as stream:
+                        async for chunk in communicator.stream():
+                            if chunk.get("type") == "audio":
+                                stream.write(chunk["data"])
+                            elif chunk.get("type") == "WordBoundary":
+                                data = chunk.get("data", chunk)
+                                if isinstance(data, dict) and "offset" in data:
+                                    boundaries.append(data)
+                    if clip_mp3.is_file() and clip_mp3.stat().st_size >= 1000:
+                        last_error = None
+                        break
+                    last_error = RuntimeError("TTS returned an empty audio stream.")
+                except Exception as exc:
+                    last_error = exc
+                if attempt < 3:
+                    await asyncio.sleep(1.5 * (attempt + 1))
+            if last_error is not None:
+                raise RuntimeError(
+                    f"Could not synthesize {CHARACTER_NAMES[speaker_id]} "
+                    f"with {CHARACTER_VOICES[speaker_id]} after 4 attempts: {last_error}"
+                ) from last_error
             _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip_mp3),
                   "-ar", "48000", "-ac", "2", str(clip_wav)])
             clip_duration = _duration(clip_wav)
