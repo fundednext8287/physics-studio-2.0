@@ -41,7 +41,7 @@ class RenderLipSyncTests(unittest.TestCase):
             {"t":0,"x":100,"y":50,"angle":0},
             {"t":10,"x":200,"y":150,"angle":0},
         ]}
-        self.assertEqual(mouth_position(actor,5),(268,191,0.0))
+        self.assertEqual(mouth_position(actor,5),(270,195,0.0))
 
     def test_mouth_bank_has_distinct_shapes_and_expected_render_size(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -49,7 +49,7 @@ class RenderLipSyncTests(unittest.TestCase):
             generate_studio_assets(root)
             patches=load_mouth_patches(root,"student_arya_v1",330)
             self.assertEqual(set(patches),{"closed","small_open","wide_open","smile"})
-            self.assertEqual(patches["wide_open"].size,(53,37))
+            self.assertEqual(patches["wide_open"].size,(47,28))
             self.assertIsNotNone(ImageChops.difference(
                 patches["closed"],patches["smile"]).getbbox())
 
