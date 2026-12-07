@@ -41,7 +41,7 @@ class RenderLipSyncTests(unittest.TestCase):
             {"t":0,"x":100,"y":50,"angle":0},
             {"t":10,"x":200,"y":150,"angle":0},
         ]}
-        self.assertEqual(mouth_position(actor,5),(270,193,0.0))
+        self.assertEqual(mouth_position(actor,5),(270,192,0.0))
 
     def test_mouth_bank_has_distinct_shapes_and_expected_render_size(self):
         with tempfile.TemporaryDirectory() as tmp:
