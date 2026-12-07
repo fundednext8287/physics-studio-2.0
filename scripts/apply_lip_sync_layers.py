@@ -39,63 +39,64 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
     cues_path = (cues_path or project_path.with_name("lip-sync-cues.json")).resolve()
     project = json.loads(project_path.read_text(encoding="utf-8"))
     cue_data = json.loads(cues_path.read_text(encoding="utf-8"))
-    character_id = str(cue_data.get("character_id", "student_arya_v1"))
-    cues = sorted(cue_data.get("cues", []), key=lambda cue: float(cue.get("start", 0)))
+    cues = sorted(cue_data.get("cues", []), key=lambda cue: float(cue["start"]))
     if not cues:
         raise ValueError("No mouth cues were supplied; refusing to render a silent mouth timeline.")
+    character_ids = sorted(set(cue_data.get("character_ids", [])) |
+                           {str(cue.get("character_id", "")) for cue in cues} - {""})
+    if not character_ids:
+        raise ValueError("No speaking character IDs were declared in the mouth-cue manifest.")
     asset_root = project_path.parent
     layer_count = 0
     used_shapes = set()
+    speaking_counts: dict[str, int] = {}
     for shot_index, shot in enumerate(project.get("shots", []), 1):
         layers = shot.get("layers", [])
-        actor_indices = [i for i, layer in enumerate(layers)
-                         if layer.get("type") == "image" and layer.get("character_id") == character_id]
-        if len(actor_indices) > 1:
-            raise ValueError(f"Shot {shot_index} has multiple top-level actor layers for {character_id}.")
-        if not actor_indices:
-            continue
-        actor_index = actor_indices[0]
-        actor = layers[actor_index]
-        action_id = str(actor.get("character_action_id", "idle"))
-        replacements = []
-        for segment_index, (start, end, shape, source) in enumerate(
-                _segments(shot, cues, character_id), 1):
-            variant_path = f"assets/{character_id}__{action_id}__mouth_{shape}.png"
-            if not (asset_root / variant_path).is_file():
-                raise FileNotFoundError(f"Missing full-pose mouth variant: {asset_root / variant_path}")
-            variant = dict(actor)
-            span = float(shot["end"]) - float(shot["start"])
-            local_from = min(span, max(0.0, round(start - float(shot["start"]), 3)))
-            local_to = min(span, max(local_from, round(end - float(shot["start"]), 3)))
-            if local_to <= local_from:
-                continue
-            variant.update({
-                "id": f"{actor.get('id', f'scene-{shot_index}-actor')}-mouth-{segment_index}",
-                "path": variant_path,
-                "from": local_from,
-                "to": local_to,
-                "lip_sync_mouth_shape": shape,
-                "lip_sync_timing_source": source,
-            })
-            replacements.append(variant)
-            used_shapes.add(shape)
-        if not replacements:
-            raise ValueError(f"Shot {shot_index} produced no mouth-animation layers.")
-        layers[actor_index:actor_index+1] = replacements
-        layer_count += len(replacements)
+        actor_indices = [
+            i for i, layer in enumerate(layers)
+            if layer.get("type") == "image" and layer.get("character_id") in character_ids
+        ]
+        for actor_index in reversed(actor_indices):
+            actor = layers[actor_index]
+            character_id = str(actor["character_id"])
+            action_id = str(actor.get("character_action_id", "idle"))
+            actor_cues = [cue for cue in cues if cue.get("character_id") == character_id]
+            replacements = []
+            for segment_index, (start, end, shape, source) in enumerate(
+                    _segments(shot, actor_cues, character_id), 1):
+                variant_path = f"assets/{character_id}__{action_id}__mouth_{shape}.png"
+                if not (asset_root / variant_path).is_file():
+                    raise FileNotFoundError(f"Missing full-pose mouth variant: {asset_root / variant_path}")
+                variant = dict(actor)
+                span = float(shot["end"]) - float(shot["start"])
+                local_from = min(span, max(0.0, round(start - float(shot["start"]), 3)))
+                local_to = min(span, max(local_from, round(end - float(shot["start"]), 3)))
+                if local_to <= local_from:
+                    continue
+                variant.update({
+                    "id": f"{actor.get('id', f'scene-{shot_index}-actor')}-{character_id}-mouth-{segment_index}",
+                    "path": variant_path, "from": local_from, "to": local_to,
+                    "lip_sync_mouth_shape": shape, "lip_sync_timing_source": source,
+                })
+                replacements.append(variant)
+                used_shapes.add(shape)
+            if replacements:
+                layers[actor_index:actor_index+1] = replacements
+                layer_count += len(replacements)
+                speaking_counts[character_id] = speaking_counts.get(character_id, 0) + len(replacements)
 
     if layer_count == 0:
-        raise ValueError(f"No actor layers for character {character_id} were found.")
+        raise ValueError("No visible speaking character layers were found in the scene plan.")
     project_path.write_text(json.dumps(project, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     timing_source = cue_data.get("timing_source", "unknown")
     report = {
         "applied": True,
         "method": "native Stickman full-pose image layers with shot-relative from/to visibility",
-        "mouth_layer_count": layer_count,
+        "mouth_layer_count": layer_count,\n        "speaking_character_ids": sorted(speaking_counts),\n        "mouth_layers_by_character": speaking_counts,
         "mouth_shapes_applied": sorted(used_shapes),
         "cue_count": len(cues),
         "timing_source": timing_source,
-        "timing_accuracy": "Edge word-boundary-based; not phoneme-accurate" if timing_source == "edge_word_boundary" else "estimated phrase activity; not phoneme-accurate",
+        "timing_accuracy": "word-boundary-based where available; otherwise measured phrase estimates; not phoneme-accurate",
         "actor_transform": "inherited directly from each original pose layer",
     }
     cue_data["renderer_mouth_frame_application"] = "native_renderer_pose_variants"
