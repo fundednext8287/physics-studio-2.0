@@ -31,7 +31,7 @@ class CharacterStudioTests(unittest.TestCase):
             root = Path(tmp)
             manifest = generate_studio_assets(root)
             self.assertEqual(set(manifest["mouth_shapes"]), set(MOUTH_SHAPES))
-            self.assertIn("scripts/render_lip_sync.py", manifest["lip_sync_status"])
+            self.assertIn("native renderer layer timing", manifest["lip_sync_status"])
             for cid in CHARACTERS:
                 for shape in MOUTH_SHAPES:
                     self.assertTrue((root / f"{cid}__mouth_{shape}.png").is_file())
