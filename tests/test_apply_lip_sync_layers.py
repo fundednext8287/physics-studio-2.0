@@ -68,6 +68,40 @@ class ApplyLipSyncLayersTests(unittest.TestCase):
             layers=json.loads(project_path.read_text())["shots"][0]["layers"]
             self.assertEqual([(x["from"],x["to"]) for x in layers],[(0.0,0.3),(0.3,1.7),(1.7,2.0)])
 
+    def test_applies_simultaneous_speaker_cues_to_each_visible_character(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project_path, cues_path = self._fixture(root)
+            project = json.loads(project_path.read_text())
+            kabir = dict(project["shots"][0]["layers"][0])
+            kabir.update({
+                "id": "kabir-scene-1", "character_id": "student_kabir_v1",
+                "character_action_id": "question_confused",
+                "path": "assets/student_kabir_v1__question_confused.png",
+            })
+            project["shots"][0]["layers"].append(kabir)
+            project_path.write_text(json.dumps(project))
+            cues = {
+                "character_ids": ["student_arya_v1", "student_kabir_v1"],
+                "timeline_seconds": 12, "timing_source": "edge_word_boundary",
+                "cues": [
+                    {"character_id": "student_arya_v1", "start": 10.2, "end": 10.5,
+                     "mouth_shape": "wide_open", "source": "edge_word_boundary"},
+                    {"character_id": "student_kabir_v1", "start": 10.2, "end": 10.5,
+                     "mouth_shape": "small_open", "source": "edge_word_boundary"},
+                ],
+            }
+            cues_path.write_text(json.dumps(cues))
+            report = apply_lip_sync_layers(project_path, cues_path)
+            self.assertEqual(set(report["speaking_character_ids"]),
+                             {"student_arya_v1", "student_kabir_v1"})
+            self.assertEqual(report["mouth_layers_by_character"]["student_arya_v1"], 3)
+            self.assertEqual(report["mouth_layers_by_character"]["student_kabir_v1"], 3)
+            result = json.loads(project_path.read_text())
+            paths = [layer["path"] for layer in result["shots"][0]["layers"]]
+            self.assertIn("assets/student_arya_v1__idle__mouth_wide_open.png", paths)
+            self.assertIn("assets/student_kabir_v1__question_confused__mouth_small_open.png", paths)
+
     def test_unknown_mouth_shape_fails_before_render(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); project_path,cues_path=self._fixture(root)
