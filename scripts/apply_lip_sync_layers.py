@@ -64,11 +64,16 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
             if not (asset_root / variant_path).is_file():
                 raise FileNotFoundError(f"Missing full-pose mouth variant: {asset_root / variant_path}")
             variant = dict(actor)
+            span = float(shot["end"]) - float(shot["start"])
+            local_from = min(span, max(0.0, round(start - float(shot["start"]), 3)))
+            local_to = min(span, max(local_from, round(end - float(shot["start"]), 3)))
+            if local_to <= local_from:
+                continue
             variant.update({
                 "id": f"{actor.get('id', f'scene-{shot_index}-actor')}-mouth-{segment_index}",
                 "path": variant_path,
-                "from": round(start - float(shot["start"]), 3),
-                "to": round(end - float(shot["start"]), 3),
+                "from": local_from,
+                "to": local_to,
                 "lip_sync_mouth_shape": shape,
                 "lip_sync_timing_source": source,
             })
