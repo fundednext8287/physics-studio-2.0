@@ -28,10 +28,14 @@ class CharacterStudioTests(unittest.TestCase):
             root = Path(tmp)
             manifest = generate_studio_assets(root)
             self.assertEqual(set(manifest["mouth_shapes"]), set(MOUTH_SHAPES))
-            self.assertIn("not yet implemented", manifest["lip_sync_status"])
+            self.assertIn("scripts/render_lip_sync.py", manifest["lip_sync_status"])
             for cid in CHARACTERS:
                 for shape in MOUTH_SHAPES:
                     self.assertTrue((root / f"{cid}__mouth_{shape}.png").is_file())
+                with Image.open(root / f"{cid}__mouth_closed.png") as closed, Image.open(root / f"{cid}__mouth_smile.png") as smile:
+                    self.assertNotEqual(list(closed.convert("RGBA").getdata()),
+                                        list(smile.convert("RGBA").getdata()),
+                                        "closed and smile mouth sprites must be visually distinct")
 
     def test_action_ids_are_semantic_and_have_asset_templates(self):
         with tempfile.TemporaryDirectory() as tmp:
