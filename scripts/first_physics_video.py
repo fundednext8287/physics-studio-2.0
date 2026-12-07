@@ -53,12 +53,12 @@ DIALOGUE_BY_SCENE = {
         ("student_kabir_v1", "Net force badle, motion change hota hai.")],
     6: [("student_arya_v1", "Brake par body aage kyun jaata hai?"),
         ("teacher_meera_v1", "Inertia. Seat belt external force se rokta hai."),
-        ("student_kabir_v1", "Isliye seat belt zaroori hai!")],
+        ],
     7: [("student_kabir_v1", "Heavy trolley kam accelerate kyun karti?"),
         ("teacher_meera_v1", "Zyada mass, zyada inertia."),
-        ("student_arya_v1", "Same push par acceleration kam!")],
+        ],
     8: [("student_arya_v1", "Inertia motion change ka virodh hai."),
-        ("student_kabir_v1", "Mass iska measure hai."),
+
         ("teacher_meera_v1", "Separate SI unit nahi. Yaad rakho!")],
 }
 CHARACTER_VOICES = {
