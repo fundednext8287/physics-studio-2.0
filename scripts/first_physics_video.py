@@ -427,7 +427,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "tts_backend_selection": os.getenv("TTS_BACKEND", "edge").strip().lower(),
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
-        "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),\n                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "not_yet_integrated"},
+        "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),
+                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "not_yet_integrated"},
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
         "gemini_api_used": False,
     }
