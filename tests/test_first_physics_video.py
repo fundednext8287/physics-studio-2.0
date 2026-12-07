@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 from scripts.first_physics_video import _synthesize_selected
-from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
+from scripts.first_physics_video import (CAST_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -89,6 +89,33 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         graphic = next(layer for layer in layers if layer.get("path") == "assets/trolley_comparison.png")
         self.assertEqual(len(graphic["keys"]), 2)
         self.assertNotEqual(graphic["keys"][0]["x"], graphic["keys"][1]["x"])
+
+    def test_three_distinct_characters_are_staged_in_real_video_scenes(self):
+        cast_ids = {"student_arya_v1"}
+        for scene_index in range(1, 9):
+            layers = _layers(scene_index, "SCENE", "student_idle.png", [], 5.0)
+            actors = [layer for layer in layers if layer.get("character_id")]
+            scene_ids = {layer["character_id"] for layer in actors}
+            cast_ids.update(scene_ids)
+            self.assertIn("student_arya_v1", scene_ids)
+            self.assertGreaterEqual(len(scene_ids), 2)
+            self.assertTrue(all(layer.get("path", "").startswith("assets/") for layer in actors))
+            self.assertTrue(all(layer.get("character_action_id") for layer in actors))
+        self.assertEqual(cast_ids, {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
+
+    def test_teacher_and_friend_have_story_specific_interaction_beats(self):
+        teacher_scenes = [i for i, cast in CAST_BY_SCENE.items()
+                          if any(entry[0] == "teacher_meera_v1" for entry in cast)]
+        friend_scenes = [i for i, cast in CAST_BY_SCENE.items()
+                         if any(entry[0] == "student_kabir_v1" for entry in cast)]
+        self.assertTrue({4, 5, 6, 8}.issubset(set(teacher_scenes)))
+        self.assertTrue({1, 2, 3, 7, 8}.issubset(set(friend_scenes)))
+        for cast in CAST_BY_SCENE.values():
+            for character_id, action_id, expression, x, y, reason in cast:
+                self.assertTrue(character_id in {"student_kabir_v1", "teacher_meera_v1"})
+                self.assertTrue(action_id)
+                self.assertTrue(expression)
+                self.assertTrue(reason.strip())
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
