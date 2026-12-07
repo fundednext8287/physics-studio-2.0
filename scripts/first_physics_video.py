@@ -28,14 +28,14 @@ SCENES = [
  ("Exam recap: inertia motion change ka virodh hai. Mass iska measure hai; separate SI unit nahi.", "EXAM TAKEAWAY", "student_smile.png", "exam_takeaway"),
 ]
 SCENE_VISUALS = [
- "Wide establishing shot: a school bus is stationary at a stop; the student stands relaxed beside the doorway.",
- "The bus moves forward while the student appears to lag relative to the bus; add a clear forward-motion arrow to the bus, not a backward force arrow on the student.",
- "Hold on the student's questioning expression; show a prediction prompt, then cross out the misleading backward-force arrow.",
- "Show a before/after motion-state card: REST or CONSTANT VELOCITY; the student points to the word INERTIA.",
- "Display the law in two readable lines; show a straight path with equal velocity arrows and a separate resting-object icon.",
- "The bus visibly slows; the student's upper body moves forward relative to the bus, then a seat-belt graphic restrains the motion.",
- "Compare two trolleys under the same push; the heavier trolley gains less acceleration. Label the comparison qualitative, not to scale.",
- "Finish on a clean recap card: inertia, mass as its measure, and no separate SI unit for inertia.",
+ "Wide establishing shot: Arya and Kabir wait beside the school bus; both notice it is stationary.",
+ "The bus moves forward while Arya and Kabir visibly lag relative to it; show a forward-motion arrow on the bus, not a backward force arrow on either student.",
+ "Kabir asks whether a backward force is acting; Arya considers the prediction and the misleading arrow is crossed out.",
+ "Meera joins the students and demonstrates inertia with a before/after motion-state card: REST or CONSTANT VELOCITY.",
+ "Meera teaches Newton's First Law while Kabir points to the law and Arya compares rest with constant velocity.",
+ "The bus visibly slows; Arya and Kabir move forward relative to the bus before the seat belt restrains them; Meera identifies the external force.",
+ "Arya and Kabir compare two trolleys under the same push; Meera's visual prompt highlights that the heavier trolley gains less acceleration.",
+ "Arya and Kabir share the correct recap while Meera reinforces: inertia, mass as its measure, and no separate SI unit.",
 ]
 
 def _run(cmd: list[str]) -> str:
@@ -335,6 +335,29 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
 
+def validate_three_character_scene_cast(shots: list[dict[str, Any]]) -> None:
+    """Fail the build if the rendered scene plan does not stage the full cast."""
+    required = {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"}
+    observed: set[str] = set()
+    for scene_number, shot in enumerate(shots, 1):
+        scene_ids = {
+            layer.get("character_id")
+            for layer in shot.get("layers", [])
+            if layer.get("type") == "image" and layer.get("character_id")
+        }
+        observed.update(scene_ids)
+        if len(scene_ids) < 2:
+            raise RuntimeError(
+                f"Scene {scene_number} has fewer than two visible story characters."
+            )
+    missing = required - observed
+    if missing:
+        raise RuntimeError(
+            "Three-character cast gate failed; missing from scene plan: "
+            + ", ".join(sorted(missing))
+        )
+
+
 async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dict[str, Any]:
     output.mkdir(parents=True, exist_ok=True)
     assets = output / "assets"
@@ -401,6 +424,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
                       "layers": _layers(index, title, pose, [], duration)})
         cursor = end
     shots[-1]["end"] = round(total, 3)
+    validate_three_character_scene_cast(shots)
 
     project = {
         "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
