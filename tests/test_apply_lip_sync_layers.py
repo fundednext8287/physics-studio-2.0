@@ -66,7 +66,7 @@ class ApplyLipSyncLayersTests(unittest.TestCase):
             cues_path.write_text(json.dumps(cues))
             apply_lip_sync_layers(project_path,cues_path)
             layers=json.loads(project_path.read_text())["shots"][0]["layers"]
-            self.assertEqual([(x["from"],x["to"]) for x in layers],[(0.0,0.3),(1.7,2.0)])
+            self.assertEqual([(x["from"],x["to"]) for x in layers],[(0.0,0.3),(0.3,1.7),(1.7,2.0)])
 
     def test_unknown_mouth_shape_fails_before_render(self):
         with tempfile.TemporaryDirectory() as tmp:
