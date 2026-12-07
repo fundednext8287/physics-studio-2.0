@@ -228,6 +228,40 @@ def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, 
                        "duration": max(1, int((end - start) * 10_000_000)), "phrase": True})
     return result
 
+# Every Short scene has a planned cast, not just a character registry.
+# Arya is the learner experiencing the event; Kabir challenges/predicts;
+# Meera enters as the teacher to explain and consolidate the law.
+CAST_BY_SCENE = {
+    1: (("student_kabir_v1", "idle", "happy", 210, 185, "classmate observes the bus with Arya"),),
+    2: (("student_kabir_v1", "surprised_recoil", "surprised", 190, 180, "Kabir reacts and compares his motion with Arya"),),
+    3: (("student_kabir_v1", "question_confused", "confused", 190, 175, "Kabir asks whether a backward force is acting"),),
+    4: (("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera introduces inertia while Arya listens"),),
+    5: (("student_kabir_v1", "explain_point", "happy", 190, 175, "Kabir points to the law statement"),
+        ("teacher_meera_v1", "explain_point", "happy", 480, 155, "Meera teaches the formal statement")),
+    6: (("student_kabir_v1", "seatbelt_restrained", "surprised", 180, 175, "Kabir demonstrates why the seat belt matters"),
+        ("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera identifies the restraining external force")),
+    7: (("student_kabir_v1", "push_object", "happy", 190, 180, "Kabir joins the trolley comparison")),
+    8: (("student_kabir_v1", "celebrate", "happy", 170, 175, "Kabir celebrates the correct exam takeaway"),
+        ("teacher_meera_v1", "explain_point", "happy", 470, 155, "Meera reinforces the final concept")),
+}
+
+def _supporting_actor(scene_index: int, character_id: str, action_id: str,
+                      expression_id: str, x: int, y: int, reason: str) -> dict[str, Any]:
+    return {
+        "type": "image",
+        "id": f"{character_id}-scene-{scene_index}",
+        "character_id": character_id,
+        "character_action_id": action_id,
+        "character_expression_id": expression_id,
+        "path": f"assets/{character_id}__{action_id}.png",
+        "x": x, "y": y, "w": 270,
+        "motion": {"role": "supporting_actor", "reason": reason},
+        "keys": [
+            {"t": 0, "x": x, "y": y, "angle": 0},
+            {"t": 0.5, "x": x + (12 if scene_index % 2 else -12), "y": y - 4, "angle": 0.015},
+        ],
+    }
+
 def _layers(index: int, title: str, pose: str, props: list[str], duration: float) -> list[dict[str, Any]]:
     angle_targets = [0.04, -0.12, 0.06, 0.05, 0.04, 0.12, -0.08, 0.04]
     motion_reasons = [
@@ -278,6 +312,11 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
        "keys":[{"t":0,**actor_start},{"t":end_t,**actor_end}]},
     ]
+    # Add the supporting cast as visible, full-body actors in the actual shot.
+    # Their semantic action and motion reason describe a story beat, not decoration.
+    for character_id, cast_action, expression, cast_x, cast_y, reason in CAST_BY_SCENE[index]:
+        layers.append(_supporting_actor(index, character_id, cast_action,
+                                        expression, cast_x, cast_y, reason))
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
           "keys":[{"t":0,"x":70},{"t":max(0.2,duration-0.25),"x":180 if index==2 else 100}]})
@@ -367,6 +406,14 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
         "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
         "captions": captions, "shots": shots, "sfx": [],
+        "character_cast": {
+            "required_character_ids": ["student_arya_v1", "student_kabir_v1", "teacher_meera_v1"],
+            "scene_cast": {
+                str(scene_index): ["student_arya_v1"] + [entry[0] for entry in CAST_BY_SCENE[scene_index]]
+                for scene_index in range(1, 9)
+            },
+            "meaningful_interaction_required": True,
+        },
         "ambience": [{
             "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total - 0.001, 3),
             "gain": 0.08, "offset": 0, "loop": True, "fadeIn": 1.0, "fadeOut": 2.0,
