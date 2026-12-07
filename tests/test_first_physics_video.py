@@ -1,4 +1,9 @@
-import unittest\nimport asyncio\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory\nfrom unittest.mock import AsyncMock, patch\nfrom scripts.first_physics_video import _synthesize_selected
+import unittest
+import asyncio
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import AsyncMock, patch
+from scripts.first_physics_video import _synthesize_selected
 from scripts.first_physics_video import (SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
@@ -93,4 +98,5 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         with patch.dict("os.environ", {"TTS_BACKEND": "made-up"}, clear=True):
             with self.assertRaisesRegex(ValueError, "Unsupported TTS_BACKEND"):
                 asyncio.run(_synthesize_selected("hello", "voice", Path("narration.wav")))
-\nif __name__== "__main__": unittest.main()
+
+if __name__== "__main__": unittest.main()
