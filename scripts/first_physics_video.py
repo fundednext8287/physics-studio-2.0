@@ -63,8 +63,8 @@ DIALOGUE_BY_SCENE = {
 }
 CHARACTER_VOICES = {
     "student_arya_v1": "en-IN-PrabhatNeural",
-    "student_kabir_v1": "en-IN-MadhurNeural",
-    "teacher_meera_v1": "en-IN-SwaraNeural",
+    "student_kabir_v1": "hi-IN-MadhurNeural",
+    "teacher_meera_v1": "hi-IN-SwaraNeural",
 }
 CHARACTER_NAMES = {
     "student_arya_v1": "Arya", "student_kabir_v1": "Kabir",
