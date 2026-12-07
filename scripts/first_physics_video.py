@@ -236,14 +236,29 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         "The student settles into the final exam takeaway pose.",
     ]
     background_names = ["background_hook.png","background_story.png","background_interaction.png","background_concept.png","background_law.png","background_braking.png","background_trolley.png","background_exam.png"]
+    end_t = max(0.1, round(duration, 3) - 0.02)
+    # Animate the character's position as well as its pose. The movement is
+    # deliberately small and scene-specific so it reads as acting, not jitter.
+    actor_start = {"x": 760, "y": 155, "angle": 0}
+    actor_end = {"x": 760, "y": 155, "angle": angle_targets[index-1]}
+    if index == 2:       # bus accelerates; student lags relative to bus
+        actor_end.update({"x": 725, "y": 170})
+    elif index == 3:     # questioning beat: lean toward the viewer
+        actor_end.update({"x": 790, "y": 145})
+    elif index == 6:     # braking beat: upper body moves forward
+        actor_end.update({"x": 815, "y": 175, "angle": 0.18})
+    elif index == 7:     # push demonstration: move into the trolley
+        actor_end.update({"x": 820, "y": 155, "angle": -0.14})
+    elif index == 8:     # settle into the final recap
+        actor_end.update({"x": 775, "y": 155, "angle": 0})
     layers=[
       {"type":"image","path":"assets/" + background_names[index-1],"x":0,"y":0,"w":1280},
       {"type":"text","text":title,"x":70,"y":18,"w":1120,"size":38,"bold":True,"color":"#263B52"},
       {"type":"image","id":f"student-scene-{index}","path":(
           "assets/student_seatbelt.png" if index == 6 else f"assets/{pose}"),
-       "x":760,"y":155,"w":330,
+       "x":actor_start["x"],"y":actor_start["y"],"w":330,
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
-       "keys":[{"t":0,"angle":0},{"t":max(0.1,round(duration,3)-0.02),"angle":angle_targets[index-1]}]},
+       "keys":[{"t":0,**actor_start},{"t":end_t,**actor_end}]},
     ]
     if index in (1,2,6):
         layers.append({"type":"image","path":"assets/bus.png","x":90,"y":340,"w":500,
@@ -257,7 +272,8 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         layers.extend([{"type":"image","path":"assets/law_card.png","x":80,"y":300,"w":600},
                        {"type":"arrow","x":700,"y":470,"w":180,"color":"#278A91"}])
     if index==7:
-        layers.append({"type":"image","path":"assets/trolley_comparison.png","x":45,"y":285,"w":690})
+        layers.append({"type":"image","path":"assets/trolley_comparison.png","x":45,"y":285,"w":690,
+          "keys":[{"t":0,"x":35},{"t":max(0.1,round(duration,3)-0.02),"x":65}]})
     if index==8:
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
     return layers
