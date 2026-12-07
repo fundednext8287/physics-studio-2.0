@@ -73,6 +73,7 @@ class ApplyLipSyncLayersTests(unittest.TestCase):
             root = Path(tmp)
             project_path, cues_path = self._fixture(root)
             project = json.loads(project_path.read_text())
+            project["style"] = "B1"
             project["width"], project["height"] = 720, 1280
             bg = {"type":"image","id":"scene-background","path":"assets/background_story_portrait.png","x":0,"y":0,"w":720}
             (root/"assets/background_story_portrait.png").write_bytes(b"image")
