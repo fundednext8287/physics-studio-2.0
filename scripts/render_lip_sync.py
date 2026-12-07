@@ -56,15 +56,14 @@ def load_mouth_patches(assets_dir: Path, character_id: str, width: int):
     return patches
 
 def mouth_position(actor: dict[str, Any], local_time: float):
-    x, y, angle = interpolate_actor(actor, local_time)
+    x, y, _angle = interpolate_actor(actor, local_time)
     scale = float(actor.get("w", 330)) / 560.0
-    cx, cy = MOUTH_CENTER
-    dx, dy = cx - 280.0, cy - 350.0
-    ca, sa = math.cos(angle), math.sin(angle)
-    rx, ry = dx*ca - dy*sa + 280.0, dx*sa + dy*ca + 350.0
-    left = round(x + (rx - (MOUTH_CROP[2]-MOUTH_CROP[0])/2) * scale)
-    top = round(y + (ry - (MOUTH_CROP[3]-MOUTH_CROP[1])/2) * scale)
-    return left, top, angle
+    # Keep the face sprite anchored to the image's local mouth point. The
+    # pinned renderer's tiny decorative rotation values have no documented
+    # transform contract, so applying a second rotation caused visible drift.
+    left = round(x + (MOUTH_CENTER[0] - (MOUTH_CROP[2]-MOUTH_CROP[0])/2) * scale)
+    top = round(y + (MOUTH_CENTER[1] - (MOUTH_CROP[3]-MOUTH_CROP[1])/2) * scale)
+    return left, top, 0.0
 
 def active_cue(cues: list[dict[str, Any]], cue_index: int, timestamp: float):
     while cue_index < len(cues) and float(cues[cue_index].get("end", 0)) <= timestamp:
