@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 from scripts.first_physics_video import _synthesize_selected
-from scripts.first_physics_video import (CAST_BY_SCENE, CHARACTER_VOICES, DIALOGUE_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries, validate_three_character_scene_cast)
+from scripts.first_physics_video import (CAST_BY_SCENE, CHARACTER_VOICES, DIALOGUE_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries, renderer_voice_config, validate_three_character_scene_cast)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -151,6 +151,13 @@ class FirstPhysicsVideoTests(unittest.TestCase):
                 self.assertTrue(actor["action_id"])
                 self.assertTrue(actor["expression"])
                 self.assertTrue(actor["reason"].strip())
+
+    def test_renderer_voice_config_uses_only_pinned_schema_fields(self):
+        voice = renderer_voice_config()
+        self.assertEqual(set(voice), {"path", "lead", "tail"})
+        self.assertEqual(voice["path"], "narration.wav")
+        self.assertEqual(voice["lead"], 0.12)
+        self.assertEqual(voice["tail"], 0.30)
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
