@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 from scripts.first_physics_video import _synthesize_selected
-from scripts.first_physics_video import (CAST_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries, validate_three_character_scene_cast)
+from scripts.first_physics_video import (CAST_BY_SCENE, CHARACTER_VOICES, DIALOGUE_BY_SCENE, SCENES, SCENE_VISUALS, VOICE_RATE, _layers, approximate_phrase_boundaries, group_word_boundaries, validate_three_character_scene_cast)
 
 class FirstPhysicsVideoTests(unittest.TestCase):
     def test_caption_groups_preserve_measured_timing(self):
@@ -154,6 +154,27 @@ class FirstPhysicsVideoTests(unittest.TestCase):
 
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
+
+    def test_every_scene_has_dialogue_from_visible_cast_with_three_distinct_voices(self):
+        self.assertEqual(set(DIALOGUE_BY_SCENE), set(range(1, 9)))
+        self.assertEqual(set(CHARACTER_VOICES), {
+            "student_arya_v1", "student_kabir_v1", "teacher_meera_v1"
+        })
+        self.assertEqual(len(set(CHARACTER_VOICES.values())), 3)
+        for scene_index, lines in DIALOGUE_BY_SCENE.items():
+            visible = {"student_arya_v1"} | {
+                actor["character_id"] for actor in CAST_BY_SCENE[scene_index]
+            }
+            self.assertTrue(lines)
+            self.assertTrue(all(speaker in visible for speaker, _ in lines))
+            self.assertTrue(all(text.strip() for _, text in lines))
+
+    def test_character_dialogue_has_multiple_turns_and_teacher_explains_the_law(self):
+        turns = [line for scene in DIALOGUE_BY_SCENE.values() for line in scene]
+        self.assertGreaterEqual(len(turns), 16)
+        teacher_lines = [line for speaker, line in turns if speaker == "teacher_meera_v1"]
+        self.assertTrue(any("Newton's First Law" in line for line in teacher_lines))
+        self.assertTrue(any("mass" in line.lower() for line in teacher_lines))
 
     def test_newtons_first_law_is_stated_with_zero_net_force(self):
         law = SCENES[4][0].lower()
