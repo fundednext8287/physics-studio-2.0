@@ -365,7 +365,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
 
     project = {
         "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
-        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL,\n                  "lip_sync": {"character_id": "student_arya_v1", "cues": mouth_cues}},
+        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
         "captions": captions, "shots": shots, "sfx": [],
         "ambience": [{
             "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total - 0.001, 3),
@@ -426,7 +426,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
         "tts_backend_selection": os.getenv("TTS_BACKEND", "edge").strip().lower(),
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
-        "caption_count": len(captions), "scene_count": len(shots),\n        "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),\n                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "not_yet_integrated"},
+        "caption_count": len(captions), "scene_count": len(shots),
+        "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),\n                     "validated": not lip_sync_issues, "renderer_mouth_frame_application": "not_yet_integrated"},
         "quality_status": "technical_candidate_only", "visual_audio_review": "not_performed",
         "gemini_api_used": False,
     }
