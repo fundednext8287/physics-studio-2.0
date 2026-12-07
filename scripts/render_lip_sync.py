@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, BinaryIO
 from PIL import Image
 
-MOUTH_CROP = (235, 180, 325, 242)
-MOUTH_CENTER = (280.0, 211.0)
+MOUTH_CROP = (240, 185, 320, 246)
+MOUTH_CENTER = (280.0, 215.5)
 SUPPORTED_MOUTHS = {"closed", "small_open", "wide_open", "smile"}
 
 def interpolate_actor(layer: dict[str, Any], local_time: float) -> tuple[float, float, float]:
