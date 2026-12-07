@@ -368,7 +368,10 @@ CAST_BY_SCENE = {
         {"character_id":"student_kabir_v1","action_id":"seatbelt_restrained","expression":"surprised","x":180,"y":175,"reason":"Kabir demonstrates why the seat belt matters"},
         {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera identifies the restraining external force"},
     ],
-    7: [{"character_id":"student_kabir_v1","action_id":"push_object","expression":"happy","x":190,"y":180,"reason":"Kabir joins the trolley comparison"}],
+    7: [
+        {"character_id":"student_kabir_v1","action_id":"push_object","expression":"happy","x":190,"y":180,"reason":"Kabir joins the trolley comparison"},
+        {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera guides the same-force trolley comparison"},
+    ],
     8: [
         {"character_id":"student_kabir_v1","action_id":"celebrate","expression":"happy","x":170,"y":175,"reason":"Kabir celebrates the correct exam takeaway"},
         {"character_id":"teacher_meera_v1","action_id":"explain_point","expression":"happy","x":470,"y":155,"reason":"Meera reinforces the final concept"},
