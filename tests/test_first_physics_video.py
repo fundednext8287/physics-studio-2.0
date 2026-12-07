@@ -159,6 +159,13 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertEqual(voice["lead"], 0.12)
         self.assertEqual(voice["tail"], 0.30)
 
+    def test_all_portrait_scene_layers_have_stable_ids(self):
+        for scene_index in range(1, 9):
+            layers = _layers(scene_index, "PORTRAIT TEST", "student_idle.png", [], 5.0)
+            ids = [layer.get("id") for layer in layers]
+            self.assertEqual(len(ids), len(set(ids)))
+            self.assertTrue(all(ids))
+
     def test_voiceover_default_is_faster_than_original_baseline(self):
         self.assertEqual(VOICE_RATE, "+8%")
 
