@@ -261,7 +261,7 @@ def _supporting_actor(scene_index: int, character_id: str, action_id: str,
         "character_expression_id": expression_id,
         "path": f"assets/{character_id}__{action_id}.png",
         "x": x, "y": y, "w": 270,
-        "motion": {"role": "supporting_actor", "reason": reason},
+        "motion": {"role": "actor", "reason": reason},
         "keys": [
             {"t": 0, "x": x, "y": y, "angle": 0},
             {"t": 0.5, "x": x + (12 if scene_index % 2 else -12), "y": y - 4, "angle": 0.015},
@@ -326,7 +326,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
             actor["expression"], actor["x"], actor["y"], actor["reason"]))
     if index in (1,2,6):
         layers.append({"type":"image","id":f"bus-motion-scene-{index}","path":"assets/bus.png","x":90,"y":340,"w":500,
-          "motion":{"role":"moving_vehicle","reason":"The school bus position changes to demonstrate its acceleration or braking relative to the students."},
+          "motion":{"role":"prop","reason":"The school bus position changes to demonstrate its acceleration or braking relative to the students."},
           "keys":[{"t":0,"x":70},{"t":max(0.2,duration-0.25),"x":180 if index==2 else 100}]})
     if index == 2:
         layers.append({"type":"arrow","x":450,"y":520,"w":150,"color":"#C65B3E"})
@@ -338,7 +338,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
                        {"type":"arrow","x":700,"y":470,"w":180,"color":"#278A91"}])
     if index==7:
         layers.append({"type":"image","id":"trolley-comparison-motion-scene-7","path":"assets/trolley_comparison.png","x":45,"y":285,"w":690,
-          "motion":{"role":"comparison_diagram","reason":"The comparison graphic shifts slightly as the narration contrasts acceleration for light and heavy carts under the same push."},
+          "motion":{"role":"information","reason":"The comparison graphic shifts slightly as the narration contrasts acceleration for light and heavy carts under the same push."},
           "keys":[{"t":0,"x":35},{"t":max(0.1,round(duration,3)-0.02),"x":65}]})
     if index==8:
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
