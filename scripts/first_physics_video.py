@@ -42,24 +42,24 @@ SCENE_VISUALS = [
 # Edge's India voices are distinct and the measured clips form one continuous soundtrack.
 DIALOGUE_BY_SCENE = {
     1: [("student_arya_v1", "Bus start hui, main peeche kyun jhuka?"),
-        ("student_kabir_v1", "Bus aage gayi; body rest mein rehna chahta tha.")],
+        ("student_kabir_v1", "Bus aage gayi; body rest mein tha.")],
     2: [("student_arya_v1", "Body apni purani state maintain karta hai."),
         ("student_kabir_v1", "Toh koi peeche nahi kheench raha?")],
     3: [("student_kabir_v1", "Ye invisible force hai kya?"),
         ("student_arya_v1", "Nahi, is tendency ko inertia kehte hain.")],
     4: [("teacher_meera_v1", "Inertia rest aur motion dono ko maintain karta hai."),
         ("student_arya_v1", "Rest aur constant velocity—dono?")],
-    5: [("teacher_meera_v1", "Newton's First Law: net force zero, toh rest ya constant velocity."),
+    5: [("teacher_meera_v1", "Newton's First Law: zero net force means rest or constant velocity."),
         ("student_kabir_v1", "Net force badle, motion change hota hai.")],
     6: [("student_arya_v1", "Brake par body aage kyun jaata hai?"),
-        ("teacher_meera_v1", "Inertia. Seat belt external force se rokta hai."),
+        ("teacher_meera_v1", "Inertia! Seat belt tumhe rokta hai."),
         ],
     7: [("student_kabir_v1", "Heavy trolley kam accelerate kyun karti?"),
         ("teacher_meera_v1", "Zyada mass, zyada inertia."),
         ],
-    8: [("student_arya_v1", "Inertia motion change ka virodh hai."),
+    8: [("student_arya_v1", "Inertia motion change oppose karta hai."),
 
-        ("teacher_meera_v1", "Separate SI unit nahi. Yaad rakho!")],
+        ("teacher_meera_v1", "Iski SI unit nahi!")],
 }
 CHARACTER_VOICES = {
     "student_arya_v1": "en-IN-PrabhatNeural",
