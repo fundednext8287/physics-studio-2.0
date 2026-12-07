@@ -38,6 +38,40 @@ SCENE_VISUALS = [
  "Arya and Kabir share the correct recap while Meera reinforces: inertia, mass as its measure, and no separate SI unit.",
 ]
 
+# Every line is assigned to the character visibly speaking in that scene.
+# Edge's India voices are distinct and the measured clips form one continuous soundtrack.
+DIALOGUE_BY_SCENE = {
+    1: [("student_arya_v1", "Bus abhi achanak start hui—and main peeche kyun jhuk gaya?"),
+        ("student_kabir_v1", "Arya, bus aage gayi. Tumhara body jaise wahi rukna chahta tha!")],
+    2: [("student_arya_v1", "Exactly! Bus aage accelerate karti hai, par mera body rest ki state maintain karta hai."),
+        ("student_kabir_v1", "Toh mujhe peeche koi force kheench nahi rahi?")],
+    3: [("student_kabir_v1", "Ruko, kya koi invisible force humein peeche kheenchti hai?"),
+        ("student_arya_v1", "Nahi! Ye inertia hai—body apni motion state change hone ka virodh karta hai.")],
+    4: [("teacher_meera_v1", "Bilkul. Inertia rest aur motion dono ki state ko maintain karne ki tendency hai."),
+        ("student_arya_v1", "Matlab object rest mein ho ya constant velocity se move kare, dono cases mein?")],
+    5: [("teacher_meera_v1", "Correct. Newton's First Law kehta hai: net external force zero ho, toh object rest ya constant velocity mein rahega."),
+        ("student_kabir_v1", "Aur net force zero na ho, tab motion change ho sakta hai!")],
+    6: [("student_arya_v1", "Ab bus brake laga rahi hai—mera body aage kyun ja raha hai?"),
+        ("teacher_meera_v1", "Body motion maintain karta hai. Seat belt external force laga kar tumhe safely rokta hai."),
+        ("student_kabir_v1", "Seat belt isi liye important hai!")],
+    7: [("student_kabir_v1", "Same push ke baad bhi heavy trolley kam accelerate kyun karti hai?"),
+        ("teacher_meera_v1", "Zyada mass ka matlab zyada inertia—motion change karna harder."),
+        ("student_arya_v1", "Toh same force par heavier trolley ka acceleration kam hoga!")],
+    8: [("student_arya_v1", "Quick recap: inertia motion ki state change hone ka virodh hai."),
+        ("student_kabir_v1", "Mass inertia ka measure hai!"),
+        ("teacher_meera_v1", "Aur inertia ki separate SI unit nahi hoti. Exam ke liye yaad rakho!")],
+}
+CHARACTER_VOICES = {
+    "student_arya_v1": "en-IN-PrabhatNeural",
+    "student_kabir_v1": "en-IN-MadhurNeural",
+    "teacher_meera_v1": "en-IN-SwaraNeural",
+}
+CHARACTER_NAMES = {
+    "student_arya_v1": "Arya", "student_kabir_v1": "Kabir",
+    "teacher_meera_v1": "Meera",
+}
+DIALOGUE_PAUSE_SEC = 0.14
+
 def _run(cmd: list[str]) -> str:
     return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
 
@@ -218,6 +252,82 @@ async def _synthesize(text: str, voice: str, mp3: Path, rate: str = VOICE_RATE) 
     from gtts import gTTS
     gTTS(text=text, lang="en", tld="co.in", slow=False).save(str(mp3))
     return [], "gTTS English-India fallback"
+
+async def _synthesize_character_dialogue(output: Path, rate: str = VOICE_RATE):
+    """Create distinct per-character Edge voices, measured dialogue timing and one mixed timeline.
+
+    Deliberately fails closed if Edge TTS cannot provide the requested voices: a
+    generic fallback would falsely claim that characters have distinct voices.
+    """
+    import edge_tts
+    clips_dir = output / "dialogue-clips"
+    clips_dir.mkdir(parents=True, exist_ok=True)
+    concat_entries: list[Path] = []
+    captions: list[dict[str, Any]] = []
+    mouth_cues: list[dict[str, Any]] = []
+    scene_durations: list[float] = []
+    scene_cursor = 0.0
+    silence = clips_dir / "pause.wav"
+    with wave.open(str(silence), "wb") as wav:
+        wav.setnchannels(2); wav.setsampwidth(2); wav.setframerate(48000)
+        wav.writeframes(b"\\x00\\x00\\x00\\x00" * int(48000 * DIALOGUE_PAUSE_SEC))
+    for scene_number in range(1, len(SCENES) + 1):
+        scene_start = scene_cursor
+        for line_index, (speaker_id, text) in enumerate(DIALOGUE_BY_SCENE[scene_number]):
+            if speaker_id not in CHARACTER_VOICES:
+                raise ValueError(f"Unknown dialogue speaker: {speaker_id}")
+            clip_mp3 = clips_dir / f"scene-{scene_number:02d}-line-{line_index+1:02d}.mp3"
+            clip_wav = clip_mp3.with_suffix(".wav")
+            boundaries: list[dict[str, Any]] = []
+            communicator = edge_tts.Communicate(
+                text, voice=CHARACTER_VOICES[speaker_id], rate=rate
+            )
+            with clip_mp3.open("wb") as stream:
+                async for chunk in communicator.stream():
+                    if chunk.get("type") == "audio":
+                        stream.write(chunk["data"])
+                    elif chunk.get("type") == "WordBoundary":
+                        data = chunk.get("data", chunk)
+                        if isinstance(data, dict) and "offset" in data:
+                            boundaries.append(data)
+            if not clip_mp3.is_file() or clip_mp3.stat().st_size < 1000:
+                raise RuntimeError(f"Empty dialogue audio for {CHARACTER_NAMES[speaker_id]}.")
+            _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(clip_mp3),
+                  "-ar", "48000", "-ac", "2", str(clip_wav)])
+            clip_duration = _duration(clip_wav)
+            line_start = scene_cursor
+            concat_entries.append(clip_wav)
+            if boundaries:
+                captions.extend(group_word_boundaries(boundaries, line_start, LEAD))
+                mouth_cues.extend(cues_from_word_boundaries(
+                    boundaries, offset_seconds=line_start, lead_seconds=LEAD,
+                    character_id=speaker_id))
+            else:
+                phrases = approximate_phrase_boundaries(text, clip_duration)
+                captions.extend(group_word_boundaries(phrases, line_start, LEAD))
+                mouth_cues.extend(estimated_phrase_cues(
+                    phrases, offset_seconds=line_start, lead_seconds=LEAD,
+                    character_id=speaker_id))
+            scene_cursor += clip_duration
+            if line_index < len(DIALOGUE_BY_SCENE[scene_number]) - 1:
+                concat_entries.append(silence)
+                scene_cursor += DIALOGUE_PAUSE_SEC
+        scene_durations.append(scene_cursor - scene_start)
+    concat_file = clips_dir / "concat.txt"
+    concat_file.write_text(
+        "".join(f"file '{path.as_posix()}'\\n" for path in concat_entries),
+        encoding="utf-8",
+    )
+    narration = output / "narration.wav"
+    _run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
+          "-i", str(concat_file), "-c:a", "pcm_s16le", str(narration)])
+    measured = _duration(narration)
+    if abs(measured - scene_cursor) > 0.08:
+        raise RuntimeError(
+            f"Dialogue timeline mismatch: measured {measured:.3f}s vs planned {scene_cursor:.3f}s."
+        )
+    return narration, scene_durations, captions, mouth_cues, measured
+
 
 def approximate_phrase_boundaries(text: str, duration: float) -> list[dict[str, Any]]:
     """Estimate short phrase timings proportionally across measured audio duration."""
@@ -435,51 +545,22 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     music_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(music_source, music_target)
 
-    # One synthesis request avoids repeated service handshakes and rate limits.
-    full_text = " ".join(scene[0] for scene in SCENES)
-    narration = output / "narration.wav"
-    boundaries, backend, source_audio = await _synthesize_selected(
-        full_text, voice, narration, rate
+    # Each visible character records their own dialogue with a distinct India voice.
+    narration, durations, captions, mouth_cues, audio_sec = await _synthesize_character_dialogue(
+        output, rate
     )
-    _run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(source_audio),
-          "-ar", "48000", "-ac", "2", str(narration)])
-    audio_sec = _duration(narration)
-
-    scene_weights = [len(re.findall(r"\S+", scene[0])) for scene in SCENES]
-    total_words = max(1, sum(scene_weights))
-    durations = [audio_sec * weight / total_words for weight in scene_weights]
-    durations[-1] = audio_sec - sum(durations[:-1])
-
-    captions: list[dict[str, Any]] = []
-    mouth_cues: list[dict[str, Any]] = []
-    estimated_captions = not boundaries or len(boundaries) != total_words
-    cursor = 0.0
-    word_cursor = 0
-    for scene, duration, word_count in zip(SCENES, durations, scene_weights):
-        if estimated_captions:
-            phrase_bounds = approximate_phrase_boundaries(scene[0], duration)
-            captions.extend(group_word_boundaries(phrase_bounds, cursor, LEAD))
-            mouth_cues.extend(estimated_phrase_cues(
-                phrase_bounds, offset_seconds=cursor, lead_seconds=LEAD,
-                character_id="student_arya_v1"))
-        else:
-            scene_bounds = boundaries[word_cursor:word_cursor + word_count]
-            captions.extend(group_word_boundaries(scene_bounds, 0.0, LEAD))
-            mouth_cues.extend(cues_from_word_boundaries(
-                scene_bounds, offset_seconds=0.0, lead_seconds=LEAD,
-                character_id="student_arya_v1"))
-        cursor += duration
-        word_cursor += word_count
-
-    lip_sync_issues = validate_mouth_cues(mouth_cues, audio_sec + LEAD)
+    lip_sync_issues = validate_mouth_cues(
+        sorted(mouth_cues, key=lambda cue: (cue["character_id"], cue["start"])),
+        audio_sec + LEAD
+    )
     if lip_sync_issues:
         raise RuntimeError("Lip-sync cue validation failed: " + "; ".join(lip_sync_issues))
 
     total = audio_sec + LEAD + TAIL
     if total > 60:
-        raise RuntimeError(f"Measured narration plus lead/tail is {total:.2f}s; exceeds the Short target.")
+        raise RuntimeError(f"Measured character dialogue plus lead/tail is {total:.2f}s; exceeds the Short target.")
     if total < 38:
-        raise RuntimeError(f"Measured narration is only {audio_sec:.2f}s; refusing to pad it into a fake 60s video.")
+        raise RuntimeError(f"Measured character dialogue is only {audio_sec:.2f}s; refusing to pad it into a fake 60s video.")
 
     shots = []
     cursor = 0.0
@@ -493,7 +574,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
 
     project = {
         "version": 1, "style": "B1", "width": 720, "height": 1280, "fps": 30,
-        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
+        "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL, "mode": "multi_character_dialogue"},
         "captions": captions, "shots": shots, "sfx": [],
         "character_cast": {
             "required_character_ids": ["student_arya_v1", "student_kabir_v1", "teacher_meera_v1"],
@@ -502,6 +583,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
                 for scene_index in range(1, 9)
             },
             "meaningful_interaction_required": True,
+            "dialogue_speakers": CHARACTER_VOICES,
+            "dialogue_turns": sum(map(len, DIALOGUE_BY_SCENE.values())),
         },
         "ambience": [{
             "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total - 0.001, 3),
@@ -521,8 +604,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     }
     (output / "project.json").write_text(json.dumps(project, indent=2), encoding="utf-8")
     (output / "lip-sync-cues.json").write_text(json.dumps({
-        "character_id": "student_arya_v1", "timeline_seconds": round(total, 3),
-        "timing_source": "estimated_phrase_activity" if estimated_captions else "edge_word_boundary",
+        "character_ids": sorted(CHARACTER_VOICES), "timeline_seconds": round(total, 3),
+        "timing_source": "edge_word_boundary_or_measured_phrase_estimate",
         "renderer_mouth_frame_application": "pending_native_renderer_layers",
         "cues": mouth_cues, "validation_issues": lip_sync_issues,
     }, indent=2), encoding="utf-8")
@@ -541,9 +624,11 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "- State Newton's First Law and connect inertia with mass.", "",
         "## Scene-by-scene narration",
     ]
-    for i, (narration_text, title, _, _) in enumerate(SCENES, 1):
-        script += [f"### Scene {i}: {title}", "", "**Narration:** " + narration_text,
-                   "", "**Visual direction:** " + SCENE_VISUALS[i - 1], ""]
+    for i, (_, title, _, _) in enumerate(SCENES, 1):
+        script += [f"### Scene {i}: {title}", ""]
+        for speaker_id, line in DIALOGUE_BY_SCENE[i]:
+            script.append(f"**{CHARACTER_NAMES[speaker_id]}:** {line}")
+        script += ["", "**Visual direction:** " + SCENE_VISUALS[i - 1], ""]
     script += [
         "## Exam takeaway", "",
         "Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.", "",
@@ -554,16 +639,14 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     (output / "measured-duration.txt").write_text(f"{total:.2f}", encoding="utf-8")
     edge_backend = backend.startswith("Edge TTS")
     report = {
-        "voice_backend": backend, "requested_voice": voice,
-        "tts_synthesis_rate": rate if edge_backend else "not_applied_to_selected_backend",
-        "tts_rate_status": "passed_to_edge_tts" if edge_backend else "not_applied",
-        "preview_post_rate": "unchanged; source narration preserved",
-        "voice_rate": rate if edge_backend else "not_applied",
-        "caption_timing": "estimated_phrases_from_measured_audio" if estimated_captions else "edge_word_boundaries",
-        "tts_backend_selection": os.getenv("TTS_BACKEND", "edge").strip().lower(),
+        "voice_backend": "Edge TTS with three distinct en-IN voices", "requested_voice": CHARACTER_VOICES,
+        "tts_synthesis_rate": rate, "tts_rate_status": "passed_to_all_character_voices",
+        "character_voice_map": CHARACTER_VOICES, "dialogue_turn_count": sum(map(len, DIALOGUE_BY_SCENE.values())),
+        "preview_post_rate": "unchanged; source narration preserved", "voice_rate": rate,
+        "caption_timing": "per-line Edge word boundaries with measured-duration fallback",
         "narration_seconds": round(audio_sec, 3), "timeline_seconds": round(total, 3),
         "caption_count": len(captions), "scene_count": len(shots),
-        "lip_sync": {"cue_count": len(mouth_cues), "timing_source": ("estimated_phrase_activity" if estimated_captions else "edge_word_boundary"),
+        "lip_sync": {"cue_count": len(mouth_cues), "speaking_characters": sorted({cue["character_id"] for cue in mouth_cues}), "timing_source": "per-speaker word boundaries or phrase estimates",
                      "validated": not lip_sync_issues, "renderer_mouth_frame_application": "pending_post_render_compositor",
                      "compositor_module": "scripts/apply_lip_sync_layers.py",
                      "post_render_compositing_required": False,
