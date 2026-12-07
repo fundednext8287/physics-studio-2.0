@@ -69,16 +69,21 @@ def estimated_phrase_cues(
     return cues
 
 def validate_mouth_cues(cues: list[dict[str, Any]], timeline_seconds: float) -> list[str]:
+    """Validate cue timing independently per character; speakers may overlap in a scene."""
     issues = []
-    previous_end = 0.0
-    for index, cue in enumerate(cues):
-        if cue["start"] < 0 or cue["end"] <= cue["start"]:
-            issues.append(f"Cue {index} has invalid time bounds.")
-        if cue["end"] > timeline_seconds + 0.02:
-            issues.append(f"Cue {index} exceeds the video timeline.")
-        if cue["mouth_shape"] not in {"closed", "small_open", "wide_open", "smile"}:
-            issues.append(f"Cue {index} uses an unknown mouth shape.")
-        if cue["start"] < previous_end - 0.02:
-            issues.append(f"Cue {index} overlaps the previous mouth cue.")
-        previous_end = cue["end"]
+    by_character: dict[str, list[dict[str, Any]]] = {}
+    for cue in cues:
+        by_character.setdefault(str(cue.get("character_id", "default")), []).append(cue)
+    for character_id, character_cues in by_character.items():
+        previous_end = 0.0
+        for index, cue in enumerate(sorted(character_cues, key=lambda item: item["start"])):
+            if cue["start"] < 0 or cue["end"] <= cue["start"]:
+                issues.append(f"{character_id} cue {index} has invalid time bounds.")
+            if cue["end"] > timeline_seconds + 0.02:
+                issues.append(f"{character_id} cue {index} exceeds the video timeline.")
+            if cue["mouth_shape"] not in {"closed", "small_open", "wide_open", "smile"}:
+                issues.append(f"{character_id} cue {index} uses an unknown mouth cue.")
+            if cue["start"] < previous_end - 0.02:
+                issues.append(f"{character_id} cue {index} overlaps the previous cue.")
+            previous_end = max(previous_end, cue["end"])
     return issues
