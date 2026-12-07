@@ -26,6 +26,13 @@ class LipSyncTests(unittest.TestCase):
         self.assertTrue(any("exceeds" in x for x in issues))
         self.assertTrue(any("unknown mouth shape" in x for x in issues))
 
+    def test_simultaneous_dialogue_cues_are_validated_per_speaker(self):
+        cues = [
+            {"character_id":"student_arya_v1","start":1.0,"end":1.5,"mouth_shape":"wide_open"},
+            {"character_id":"student_kabir_v1","start":1.0,"end":1.5,"mouth_shape":"small_open"},
+        ]
+        self.assertEqual(validate_mouth_cues(cues, 2.0), [])
+
     def test_cues_keep_character_identity(self):
         cues = cues_from_word_boundaries(
             [{"text":"Namaste","offset":0,"duration":2_000_000}],
