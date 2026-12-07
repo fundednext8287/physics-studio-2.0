@@ -324,6 +324,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     durations[-1] = audio_sec - sum(durations[:-1])
 
     captions: list[dict[str, Any]] = []
+    mouth_cues: list[dict[str, Any]] = []
     estimated_captions = not boundaries or len(boundaries) != total_words
     cursor = 0.0
     word_cursor = 0
@@ -342,6 +343,10 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
                 character_id="student_arya_v1"))
         cursor += duration
         word_cursor += word_count
+
+    lip_sync_issues = validate_mouth_cues(mouth_cues, audio_sec + LEAD)
+    if lip_sync_issues:
+        raise RuntimeError("Lip-sync cue validation failed: " + "; ".join(lip_sync_issues))
 
     total = audio_sec + LEAD + TAIL
     if total > 60:
