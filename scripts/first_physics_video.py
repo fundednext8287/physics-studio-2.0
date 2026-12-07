@@ -5,9 +5,11 @@ from pathlib import Path
 from typing import Any
 if __package__:
     from .character_assets import generate_character_assets
+    from .character_studio import generate_studio_assets
     from .tts_backends import synthesize as synthesize_offline_tts
 else:
     from character_assets import generate_character_assets
+    from character_studio import generate_studio_assets
     from tts_backends import synthesize as synthesize_offline_tts
 
 VOICE = "en-IN-PrabhatNeural"
@@ -148,6 +150,7 @@ def _draw_assets(directory: Path) -> None:
     card("takeaway_card.png","EXAM TAKEAWAY",["Inertia depends on mass","No separate SI unit"])
     # Replace placeholder poses with the consistent illustrated mascot and create scene settings.
     generate_character_assets(directory)
+    generate_studio_assets(directory)
 
 EDGE_TTS_UNAVAILABLE = False
 
@@ -251,12 +254,25 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
         actor_end.update({"x": 820, "y": 155, "angle": -0.14})
     elif index == 8:     # settle into the final recap
         actor_end.update({"x": 775, "y": 155, "angle": 0})
+    action_ids = {
+        1: "idle",
+        2: "surprised_recoil",
+        3: "question_confused",
+        4: "explain_point",
+        5: "explain_point",
+        6: "seatbelt_restrained",
+        7: "push_object",
+        8: "celebrate",
+    }
+    action_id = action_ids[index]
+    actor_asset = f"assets/student_arya_v1__{action_id}.png"
     layers=[
       {"type":"image","path":"assets/" + background_names[index-1],"x":0,"y":0,"w":1280},
       {"type":"text","text":title,"x":70,"y":18,"w":1120,"size":38,"bold":True,"color":"#263B52"},
-      {"type":"image","id":f"student-scene-{index}","path":(
-          "assets/student_seatbelt.png" if index == 6 else f"assets/{pose}"),
-       "x":actor_start["x"],"y":actor_start["y"],"w":330,
+      {"type":"image","id":f"student-scene-{index}","character_id":"student_arya_v1",
+       "character_action_id":action_id,"character_expression_id":(
+          "confused" if index == 3 else "surprised" if index in (2,6) else "happy"),
+       "path":actor_asset,"x":actor_start["x"],"y":actor_start["y"],"w":330,
        "motion":{"role":"actor","reason":motion_reasons[index-1]},
        "keys":[{"t":0,**actor_start},{"t":end_t,**actor_end}]},
     ]
