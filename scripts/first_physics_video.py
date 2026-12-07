@@ -270,7 +270,7 @@ async def _synthesize_character_dialogue(output: Path, rate: str = VOICE_RATE):
     silence = clips_dir / "pause.wav"
     with wave.open(str(silence), "wb") as wav:
         wav.setnchannels(2); wav.setsampwidth(2); wav.setframerate(48000)
-        wav.writeframes(b"\\x00\\x00\\x00\\x00" * int(48000 * DIALOGUE_PAUSE_SEC))
+        wav.writeframes(b"\x00\x00\x00\x00" * int(48000 * DIALOGUE_PAUSE_SEC))
     for scene_number in range(1, len(SCENES) + 1):
         scene_start = scene_cursor
         for line_index, (speaker_id, text) in enumerate(DIALOGUE_BY_SCENE[scene_number]):
@@ -315,7 +315,7 @@ async def _synthesize_character_dialogue(output: Path, rate: str = VOICE_RATE):
         scene_durations.append(scene_cursor - scene_start)
     concat_file = clips_dir / "concat.txt"
     concat_file.write_text(
-        "".join(f"file '{path.as_posix()}'\\n" for path in concat_entries),
+        "".join(f"file '{path.as_posix()}'\n" for path in concat_entries),
         encoding="utf-8",
     )
     narration = output / "narration.wav"
