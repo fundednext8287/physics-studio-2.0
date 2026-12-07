@@ -585,6 +585,8 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
             "meaningful_interaction_required": True,
             "dialogue_speakers": CHARACTER_VOICES,
             "dialogue_turns": sum(map(len, DIALOGUE_BY_SCENE.values())),
+            "dialogue_speakers": CHARACTER_VOICES,
+            "dialogue_turns": sum(map(len, DIALOGUE_BY_SCENE.values())),
         },
         "ambience": [{
             "path": "assets/music/bgm-morning.mp3", "start": 0, "end": round(total - 0.001, 3),
@@ -622,7 +624,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
         "**Format:** Short — target 60 seconds", "", "## Learning objectives",
         "- Explain inertia using a familiar bus example.",
         "- State Newton's First Law and connect inertia with mass.", "",
-        "## Scene-by-scene narration",
+        "## Scene-by-scene character dialogue",
     ]
     for i, (_, title, _, _) in enumerate(SCENES, 1):
         script += [f"### Scene {i}: {title}", ""]
@@ -632,12 +634,11 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     script += [
         "## Exam takeaway", "",
         "Inertia is resistance to a change in the state of motion. It depends on mass and has no separate SI unit.", "",
-        f"**Measured narration:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. "
-        "Caption timings are word-aligned only when Edge TTS provides word-boundary events.",
+        f"**Measured character dialogue:** {audio_sec:.2f}s; **measured timeline:** {total:.2f}s. "
+        "Each character has a separate voice track and speaker-specific mouth timeline.",
     ]
     (output / "script.md").write_text("\n".join(script), encoding="utf-8")
     (output / "measured-duration.txt").write_text(f"{total:.2f}", encoding="utf-8")
-    edge_backend = backend.startswith("Edge TTS")
     report = {
         "voice_backend": "Edge TTS with three distinct en-IN voices", "requested_voice": CHARACTER_VOICES,
         "tts_synthesis_rate": rate, "tts_rate_status": "passed_to_all_character_voices",
