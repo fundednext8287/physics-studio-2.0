@@ -153,6 +153,20 @@ def _draw_assets(directory: Path) -> None:
     # Replace placeholder poses with the consistent illustrated mascot and create scene settings.
     generate_character_assets(directory)
     generate_studio_assets(directory)
+    # Create true portrait scene plates: retain the original scene as a clear
+    # central panel and extend its palette vertically, rather than stretching it.
+    from PIL import ImageOps, ImageFilter
+    for source in sorted(directory.glob("background_*.png")):
+        original = Image.open(source).convert("RGB")
+        panel = ImageOps.contain(original, (720, 430), method=Image.Resampling.LANCZOS)
+        canvas = Image.new("RGB", (720, 1280), original.getpixel((original.width // 2, 0)))
+        # A softened, darkened full-height backdrop avoids empty letterbox bars.
+        backdrop = ImageOps.fit(original, (720, 1280), method=Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(24))
+        backdrop = Image.blend(backdrop, Image.new("RGB", backdrop.size, "#172A36"), 0.42)
+        canvas.paste(backdrop, (0, 0))
+        panel_x = (720 - panel.width) // 2
+        canvas.paste(panel, (panel_x, 420))
+        canvas.save(source.with_name(source.stem + "_portrait.png"), quality=92)
 
 EDGE_TTS_UNAVAILABLE = False
 
@@ -342,6 +356,48 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
           "keys":[{"t":0,"x":35},{"t":max(0.1,round(duration,3)-0.02),"x":65}]})
     if index==8:
         layers.append({"type":"image","path":"assets/takeaway_card.png","x":80,"y":330,"w":600})
+    # Recompose every scene for a 9:16 canvas. Characters occupy the middle
+    # band, the story prop sits below them, and learning cards stay in the lower
+    # third. Three-person scenes use separate left/centre/right staging.
+    for layer in layers:
+        if layer.get("type") == "text":
+            layer.update({"x": 36, "y": 38, "w": 648, "size": 30})
+            continue
+        if layer.get("type") == "arrow":
+            layer.update({"x": 320, "y": 760, "w": 120})
+            continue
+        if layer.get("type") != "image":
+            continue
+        path = str(layer.get("path", ""))
+        if path.startswith("assets/background_"):
+            layer["path"] = path.replace(".png", "_portrait.png")
+            layer.update({"x": 0, "y": 0, "w": 720})
+        elif layer.get("character_id") == "student_arya_v1":
+            layer.update({"x": 260, "y": 390, "w": 200})
+            for key in layer.get("keys", []):
+                key.update({"x": 260, "y": 390})
+                if key.get("t", 0) > 0:
+                    key["x"] = 270
+        elif layer.get("character_id") == "student_kabir_v1":
+            layer.update({"x": 28, "y": 405, "w": 185})
+            for key in layer.get("keys", []):
+                key.update({"x": 28, "y": 405})
+                if key.get("t", 0) > 0: key["x"] = 38
+        elif layer.get("character_id") == "teacher_meera_v1":
+            layer.update({"x": 505, "y": 405, "w": 185})
+            for key in layer.get("keys", []):
+                key.update({"x": 505, "y": 405})
+                if key.get("t", 0) > 0: key["x"] = 495
+        elif path.endswith("/bus.png"):
+            layer.update({"x": 48, "y": 755, "w": 624})
+            for key in layer.get("keys", []):
+                key["x"] = 48 if key.get("x", 0) < 100 else 150
+        elif "trolley_comparison.png" in path:
+            layer.update({"x": 40, "y": 825, "w": 640})
+            for key in layer.get("keys", []):
+                key["x"] = 40 if key.get("x", 0) < 50 else 58
+        elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
+            layer.update({"x": 42, "y": 850, "w": 636})
     return layers
 
 def validate_three_character_scene_cast(shots: list[dict[str, Any]]) -> None:
@@ -436,7 +492,7 @@ async def build(output: Path, voice: str = VOICE, rate: str = VOICE_RATE) -> dic
     validate_three_character_scene_cast(shots)
 
     project = {
-        "version": 1, "style": "B1", "width": 1280, "height": 720, "fps": 30,
+        "version": 1, "style": "B1", "width": 720, "height": 1280, "fps": 30,
         "voice": {"path": "narration.wav", "lead": LEAD, "tail": TAIL},
         "captions": captions, "shots": shots, "sfx": [],
         "character_cast": {
