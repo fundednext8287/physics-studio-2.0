@@ -497,7 +497,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     # third. Three-person scenes use separate left/centre/right staging.
     for layer in layers:
         if layer.get("type") == "text":
-            layer.update({"x": 36, "y": 38, "w": 648, "size": 30})
+            layer.update({"x": 50, "y": 38, "w": 580, "size": 30})
             continue
         if layer.get("type") == "arrow":
             layer.update({"x": 320, "y": 760, "w": 120})
@@ -515,25 +515,25 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
                 if key.get("t", 0) > 0:
                     key["x"] = 270
         elif layer.get("character_id") == "student_kabir_v1":
-            layer.update({"x": 28, "y": 405, "w": 185})
+            layer.update({"x": 50, "y": 405, "w": 155})
             for key in layer.get("keys", []):
-                key.update({"x": 28, "y": 405})
-                if key.get("t", 0) > 0: key["x"] = 38
+                key.update({"x": 50, "y": 405})
+                if key.get("t", 0) > 0: key["x"] = 60
         elif layer.get("character_id") == "teacher_meera_v1":
-            layer.update({"x": 505, "y": 405, "w": 185})
+            layer.update({"x": 480, "y": 405, "w": 150})
             for key in layer.get("keys", []):
-                key.update({"x": 505, "y": 405})
-                if key.get("t", 0) > 0: key["x"] = 495
+                key.update({"x": 480, "y": 405})
+                if key.get("t", 0) > 0: key["x"] = 470
         elif path.endswith("/bus.png"):
-            layer.update({"x": 48, "y": 755, "w": 624})
+            layer.update({"x": 50, "y": 755, "w": 570})
             for key in layer.get("keys", []):
-                key["x"] = 48 if key.get("x", 0) < 100 else 150
+                key["x"] = 50 if key.get("x", 0) < 100 else 130
         elif "trolley_comparison.png" in path:
-            layer.update({"x": 40, "y": 825, "w": 640})
+            layer.update({"x": 50, "y": 825, "w": 570})
             for key in layer.get("keys", []):
-                key["x"] = 40 if key.get("x", 0) < 50 else 58
+                key["x"] = 50 if key.get("x", 0) < 50 else 68
         elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
-            layer.update({"x": 42, "y": 850, "w": 636})
+            layer.update({"x": 50, "y": 850, "w": 570})
     # Stable IDs are required for native portrait visibility evidence.
     for layer_index, layer in enumerate(layers, 1):
         layer.setdefault("id", f"scene-{index}-layer-{layer_index}")
