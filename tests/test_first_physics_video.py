@@ -96,34 +96,34 @@ class FirstPhysicsVideoTests(unittest.TestCase):
             background = next(layer for layer in layers if layer.get("path", "").endswith("_portrait.png"))
             self.assertEqual(background["x"], 0)
             self.assertEqual(background["y"], 0)
-            self.assertEqual(background["w"], 720)
+            self.assertEqual(background["w"], 1280)
             heading = next(layer for layer in layers if layer.get("type") == "text")
-            self.assertEqual((heading["x"], heading["y"], heading["w"]), (50, 205, 580))
+            self.assertEqual((heading["x"], heading["y"], heading["w"]), (100, 230, 1020))
             for layer in layers:
                 if layer.get("type") == "image" and not str(layer.get("path","")).endswith("_portrait.png"):
-                    self.assertGreaterEqual(layer["x"], 43.2)
-                    self.assertLessEqual(layer["x"] + layer["w"], 633.6)
-                    self.assertGreaterEqual(layer["y"], 102.4)
+                    self.assertGreaterEqual(layer["x"], 76.8)
+                    self.assertLessEqual(layer["x"] + layer["w"], 1126.4)
+                    self.assertGreaterEqual(layer["y"], 182.0)
                     path = str(layer.get("path", ""))
                     ratio = (700 / 560 if layer.get("character_id") else
                              360 / 760 if path.endswith("/bus.png") else
                              500 / 900 if path.endswith("/trolley_comparison.png") else
                              300 / 650 if any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")) else 0.56)
-                    self.assertLessEqual(layer["y"] + layer["w"] * ratio, 842.5)
+                    self.assertLessEqual(layer["y"] + layer["w"] * ratio, 1497.9)
             actors = [layer for layer in layers if layer.get("character_id")]
-            self.assertTrue(all(50 <= layer["x"] <= 480 for layer in actors))
-            self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors))
-            self.assertTrue(all(layer["y"] == 300 for layer in actors))
-            self.assertTrue(all(layer["w"] <= 200 for layer in actors))
+            self.assertTrue(all(100 <= layer["x"] <= 870 for layer in actors))
+            self.assertTrue(all(layer["x"] + layer["w"] <= 1126.4 for layer in actors))
+            self.assertTrue(all(layer["y"] == 400 for layer in actors))
+            self.assertTrue(all(layer["w"] <= 280 for layer in actors))
 
     def test_three_character_scenes_use_separate_portrait_columns(self):
         layers = _layers(5, "NEWTON'S FIRST LAW", "student_explaining.png", [], 5.0)
         actors = {layer["character_id"]: layer for layer in layers if layer.get("character_id")}
         self.assertEqual(set(actors), {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
         xs = sorted(layer["x"] for layer in actors.values())
-        self.assertEqual(xs, [50, 260, 480])
-        self.assertTrue(all(layer["x"] >= 43.2 for layer in actors.values()))
-        self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors.values()))
+        self.assertEqual(xs, [100, 500, 870])
+        self.assertTrue(all(layer["x"] >= 76.8 for layer in actors.values()))
+        self.assertTrue(all(layer["x"] + layer["w"] <= 1126.4 for layer in actors.values()))
         self.assertLess(actors["student_kabir_v1"]["x"] + actors["student_kabir_v1"]["w"],
                         actors["student_arya_v1"]["x"])
         self.assertLess(actors["student_arya_v1"]["x"] + actors["student_arya_v1"]["w"],

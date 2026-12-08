@@ -497,10 +497,10 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
     # third. Three-person scenes use separate left/centre/right staging.
     for layer in layers:
         if layer.get("type") == "text":
-            layer.update({"x": 50, "y": 38, "w": 580, "size": 30})
+            layer.update({"x": 100, "y": 230, "w": 1020, "size": 56})
             continue
         if layer.get("type") == "arrow":
-            layer.update({"x": 320, "y": 620, "w": 120})
+            layer.update({"x": 600, "y": 850, "w": 200})
             continue
         if layer.get("type") != "image":
             continue
@@ -509,38 +509,38 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
             layer["path"] = path.replace(".png", "_portrait.png")
             layer.update({"x": 0, "y": 0, "w": 720})
         elif layer.get("character_id") == "student_arya_v1":
-            layer.update({"x": 260, "y": 300, "w": 200})
+            layer.update({"x": 500, "y": 400, "w": 280})
             for key in layer.get("keys", []):
-                key.update({"x": 260, "y": 300})
+                key.update({"x": 500, "y": 400})
                 if key.get("t", 0) > 0:
-                    key["x"] = 270
+                    key["x"] = 510
         elif layer.get("character_id") == "student_kabir_v1":
-            layer.update({"x": 50, "y": 300, "w": 155})
+            layer.update({"x": 100, "y": 400, "w": 280})
             for key in layer.get("keys", []):
-                key.update({"x": 50, "y": 300})
-                if key.get("t", 0) > 0: key["x"] = 60
+                key.update({"x": 100, "y": 400})
+                if key.get("t", 0) > 0: key["x"] = 110
         elif layer.get("character_id") == "teacher_meera_v1":
-            layer.update({"x": 480, "y": 300, "w": 150})
+            layer.update({"x": 870, "y": 400, "w": 250})
             for key in layer.get("keys", []):
-                key.update({"x": 480, "y": 300})
-                if key.get("t", 0) > 0: key["x"] = 470
+                key.update({"x": 870, "y": 400})
+                if key.get("t", 0) > 0: key["x"] = 860
         elif path.endswith("/bus.png"):
-            layer.update({"x": 50, "y": 550, "w": 570})
+            layer.update({"x": 150, "y": 900, "w": 970})
             for key in layer.get("keys", []):
-                key["x"] = 50 if key.get("x", 0) < 100 else 130
+                key["x"] = 150 if key.get("x", 0) < 100 else 250
         elif "trolley_comparison.png" in path:
-            layer.update({"x": 50, "y": 520, "w": 570})
+            layer.update({"x": 150, "y": 850, "w": 970})
             for key in layer.get("keys", []):
-                key["x"] = 50 if key.get("x", 0) < 50 else 68
+                key["x"] = 150 if key.get("x", 0) < 50 else 180
         elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
-            layer.update({"x": 50, "y": 570, "w": 570})
+            layer.update({"x": 180, "y": 950, "w": 900})
     # Stable IDs are required for native portrait visibility evidence.
     for layer_index, layer in enumerate(layers, 1):
         layer.setdefault("id", f"scene-{index}-layer-{layer_index}")
     # Keep the heading inside the phone-safe picture area.
     for layer in layers:
         if layer.get("type") == "text":
-            layer["y"] = 205
+            layer["y"] = 230
     return layers
 
 def validate_three_character_scene_cast(shots: list[dict[str, Any]]) -> None:
