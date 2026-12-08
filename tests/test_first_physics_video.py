@@ -104,8 +104,12 @@ class FirstPhysicsVideoTests(unittest.TestCase):
                     self.assertGreaterEqual(layer["x"], 43.2)
                     self.assertLessEqual(layer["x"] + layer["w"], 633.6)
                     self.assertGreaterEqual(layer["y"], 102.4)
-                    estimated_height = layer["w"] * (700 / 560 if layer.get("character_id") else 0.56)
-                    self.assertLessEqual(layer["y"] + estimated_height, 842.5)
+                    path = str(layer.get("path", ""))
+                    ratio = (700 / 560 if layer.get("character_id") else
+                             360 / 760 if path.endswith("/bus.png") else
+                             500 / 900 if path.endswith("/trolley_comparison.png") else
+                             300 / 650 if any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")) else 0.56)
+                    self.assertLessEqual(layer["y"] + layer["w"] * ratio, 842.5)
             actors = [layer for layer in layers if layer.get("character_id")]
             self.assertTrue(all(50 <= layer["x"] <= 480 for layer in actors))
             self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors))

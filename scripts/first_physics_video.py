@@ -529,11 +529,11 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
             for key in layer.get("keys", []):
                 key["x"] = 50 if key.get("x", 0) < 100 else 130
         elif "trolley_comparison.png" in path:
-            layer.update({"x": 50, "y": 530, "w": 570})
+            layer.update({"x": 50, "y": 520, "w": 570})
             for key in layer.get("keys", []):
                 key["x"] = 50 if key.get("x", 0) < 50 else 68
         elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
-            layer.update({"x": 50, "y": 580, "w": 570})
+            layer.update({"x": 50, "y": 570, "w": 570})
     # Stable IDs are required for native portrait visibility evidence.
     for layer_index, layer in enumerate(layers, 1):
         layer.setdefault("id", f"scene-{index}-layer-{layer_index}")
