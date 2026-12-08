@@ -99,6 +99,16 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
         caption_band_top = caption_y - 64 * 0.5 - 18 - 48
         region = {"x": safe_x, "y": safe_y, "w": safe_w,
                   "h": caption_band_top - 24 - safe_y}
+        scene_intents = {
+            1: "Frame the parked school bus and Arya and Kabir together; the bus is still before the inertia demonstration begins.",
+            2: "Keep the bus acceleration and Arya's backward lean visible together so the viewer can read the inertia effect.",
+            3: "Stage Arya's question and Kabir's response as a clear exchange, with the question caption in its own lower band.",
+            4: "Show Meera guiding Arya toward the inertia example card while keeping the complete card readable.",
+            5: "Keep Newton's First Law statement legible beside the three-character explanation and straight-line motion graphic.",
+            6: "Show the braking bus and Arya's restrained forward movement together without hiding the seatbelt action.",
+            7: "Keep the push and the two trolley-mass comparison visible together so the difference in acceleration is easy to follow.",
+            8: "Finish with all three characters visible above the exam takeaway card, then hold the result long enough to read."
+        }
         for shot_index, shot in enumerate(project.get("shots", []), 1):
             background_ids, regions = [], []
             for layer_index, layer in enumerate(shot.get("layers", []), 1):
@@ -114,10 +124,14 @@ def apply_lip_sync_layers(project_path: Path, cues_path: Path | None = None) -> 
                     "role": role,
                     "layer_ids": [layer["id"]],
                     "region": dict(region),
-                    "intent": f"Keep this {role} layer visible in the vertical composition, with its complete teaching action readable above the caption band.",
+                    "intent": (
+                        f"Keep {layer.get('character_id') or Path(str(layer.get('path', layer.get('type', 'visual')))).stem} "
+                        f"as a readable {role} in scene {shot_index}; preserve its complete teaching action "
+                        "inside the picture area and above the caption band."
+                    ),
                 })
             shot["portrait"] = {
-                "intent": "The heading sits in the upper safe stage, characters and demonstrations occupy the central picture area, and captions remain in a separate lower band.",
+                "intent": scene_intents.get(shot_index, "Keep the principal story action and its result visible in the central picture area, with the heading above and captions in a separate lower band."),
                 "background_ids": background_ids,
                 "regions": regions,
             }
