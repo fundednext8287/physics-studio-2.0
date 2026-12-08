@@ -70,6 +70,7 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         bus_scene = _layers(2, "BUS ACCELERATES", "student_lean_back.png", [], 5.0)
         bus = next(layer for layer in bus_scene if layer.get("path") == "assets/bus.png")
         self.assertNotEqual(bus["keys"][0]["x"], bus["keys"][1]["x"])
+        self.assertLessEqual(bus["keys"][1]["x"] + bus["w"] * 720 / 760, 1126.4)
 
     def test_each_scene_uses_a_semantic_character_action_id(self):
         expected = {
@@ -89,6 +90,7 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         graphic = next(layer for layer in layers if layer.get("path") == "assets/trolley_comparison.png")
         self.assertEqual(len(graphic["keys"]), 2)
         self.assertNotEqual(graphic["keys"][0]["x"], graphic["keys"][1]["x"])
+        self.assertLessEqual(graphic["keys"][1]["x"] + graphic["w"] * 892 / 900, 1126.4)
 
     def test_all_scenes_are_recomposed_for_vertical_shorts(self):
         for scene_index in range(1, 9):
