@@ -500,7 +500,7 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
             layer.update({"x": 50, "y": 38, "w": 580, "size": 30})
             continue
         if layer.get("type") == "arrow":
-            layer.update({"x": 320, "y": 760, "w": 120})
+            layer.update({"x": 320, "y": 620, "w": 120})
             continue
         if layer.get("type") != "image":
             continue
@@ -509,31 +509,31 @@ def _layers(index: int, title: str, pose: str, props: list[str], duration: float
             layer["path"] = path.replace(".png", "_portrait.png")
             layer.update({"x": 0, "y": 0, "w": 720})
         elif layer.get("character_id") == "student_arya_v1":
-            layer.update({"x": 260, "y": 390, "w": 200})
+            layer.update({"x": 260, "y": 300, "w": 200})
             for key in layer.get("keys", []):
-                key.update({"x": 260, "y": 390})
+                key.update({"x": 260, "y": 300})
                 if key.get("t", 0) > 0:
                     key["x"] = 270
         elif layer.get("character_id") == "student_kabir_v1":
-            layer.update({"x": 50, "y": 405, "w": 155})
+            layer.update({"x": 50, "y": 300, "w": 155})
             for key in layer.get("keys", []):
-                key.update({"x": 50, "y": 405})
+                key.update({"x": 50, "y": 300})
                 if key.get("t", 0) > 0: key["x"] = 60
         elif layer.get("character_id") == "teacher_meera_v1":
-            layer.update({"x": 480, "y": 405, "w": 150})
+            layer.update({"x": 480, "y": 300, "w": 150})
             for key in layer.get("keys", []):
-                key.update({"x": 480, "y": 405})
+                key.update({"x": 480, "y": 300})
                 if key.get("t", 0) > 0: key["x"] = 470
         elif path.endswith("/bus.png"):
-            layer.update({"x": 50, "y": 755, "w": 570})
+            layer.update({"x": 50, "y": 550, "w": 570})
             for key in layer.get("keys", []):
                 key["x"] = 50 if key.get("x", 0) < 100 else 130
         elif "trolley_comparison.png" in path:
-            layer.update({"x": 50, "y": 825, "w": 570})
+            layer.update({"x": 50, "y": 530, "w": 570})
             for key in layer.get("keys", []):
                 key["x"] = 50 if key.get("x", 0) < 50 else 68
         elif any(name in path for name in ("inertia_card.png", "law_card.png", "takeaway_card.png")):
-            layer.update({"x": 50, "y": 850, "w": 570})
+            layer.update({"x": 50, "y": 580, "w": 570})
     # Stable IDs are required for native portrait visibility evidence.
     for layer_index, layer in enumerate(layers, 1):
         layer.setdefault("id", f"scene-{index}-layer-{layer_index}")
