@@ -103,10 +103,13 @@ class FirstPhysicsVideoTests(unittest.TestCase):
                 if layer.get("type") == "image" and not str(layer.get("path","")).endswith("_portrait.png"):
                     self.assertGreaterEqual(layer["x"], 43.2)
                     self.assertLessEqual(layer["x"] + layer["w"], 633.6)
+                    self.assertGreaterEqual(layer["y"], 102.4)
+                    estimated_height = layer["w"] * (700 / 560 if layer.get("character_id") else 0.56)
+                    self.assertLessEqual(layer["y"] + estimated_height, 842.5)
             actors = [layer for layer in layers if layer.get("character_id")]
             self.assertTrue(all(50 <= layer["x"] <= 480 for layer in actors))
             self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors))
-            self.assertTrue(all(layer["y"] >= 390 for layer in actors))
+            self.assertTrue(all(layer["y"] == 300 for layer in actors))
             self.assertTrue(all(layer["w"] <= 200 for layer in actors))
 
     def test_three_character_scenes_use_separate_portrait_columns(self):
