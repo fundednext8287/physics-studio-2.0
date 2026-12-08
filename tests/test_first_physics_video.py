@@ -97,8 +97,15 @@ class FirstPhysicsVideoTests(unittest.TestCase):
             self.assertEqual(background["x"], 0)
             self.assertEqual(background["y"], 0)
             self.assertEqual(background["w"], 720)
+            heading = next(layer for layer in layers if layer.get("type") == "text")
+            self.assertEqual((heading["x"], heading["y"], heading["w"]), (50, 205, 580))
+            for layer in layers:
+                if layer.get("type") == "image" and not str(layer.get("path","")).endswith("_portrait.png"):
+                    self.assertGreaterEqual(layer["x"], 43.2)
+                    self.assertLessEqual(layer["x"] + layer["w"], 633.6)
             actors = [layer for layer in layers if layer.get("character_id")]
-            self.assertTrue(all(0 <= layer["x"] <= 535 for layer in actors))
+            self.assertTrue(all(50 <= layer["x"] <= 480 for layer in actors))
+            self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors))
             self.assertTrue(all(layer["y"] >= 390 for layer in actors))
             self.assertTrue(all(layer["w"] <= 200 for layer in actors))
 
@@ -107,7 +114,9 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         actors = {layer["character_id"]: layer for layer in layers if layer.get("character_id")}
         self.assertEqual(set(actors), {"student_arya_v1", "student_kabir_v1", "teacher_meera_v1"})
         xs = sorted(layer["x"] for layer in actors.values())
-        self.assertEqual(xs, [28, 260, 505])
+        self.assertEqual(xs, [50, 260, 480])
+        self.assertTrue(all(layer["x"] >= 43.2 for layer in actors.values()))
+        self.assertTrue(all(layer["x"] + layer["w"] <= 633.6 for layer in actors.values()))
         self.assertLess(actors["student_kabir_v1"]["x"] + actors["student_kabir_v1"]["w"],
                         actors["student_arya_v1"]["x"])
         self.assertLess(actors["student_arya_v1"]["x"] + actors["student_arya_v1"]["w"],
