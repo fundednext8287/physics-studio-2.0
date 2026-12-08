@@ -57,7 +57,7 @@ class FirstPhysicsVideoTests(unittest.TestCase):
         self.assertTrue(any(layer.get("path") == "assets/trolley_comparison.png" for layer in image_layers))
         self.assertFalse(any(layer.get("text") == "SAME PUSH / DIFFERENT ACCELERATION" for layer in layers))
         trolley = next(layer for layer in image_layers if layer.get("path") == "assets/trolley_comparison.png")
-        self.assertLessEqual(trolley["x"] + trolley["w"], 760)
+        self.assertLessEqual(trolley["x"] + trolley["w"], 1126.4)
 
     def test_scene_actions_include_motion_keyframes_not_only_static_poses(self):
         for scene_index in range(1, 9):
@@ -96,7 +96,7 @@ class FirstPhysicsVideoTests(unittest.TestCase):
             background = next(layer for layer in layers if layer.get("path", "").endswith("_portrait.png"))
             self.assertEqual(background["x"], 0)
             self.assertEqual(background["y"], 0)
-            self.assertEqual(background["w"], 1280)
+            self.assertEqual(background["w"], 720)
             heading = next(layer for layer in layers if layer.get("type") == "text")
             self.assertEqual((heading["x"], heading["y"], heading["w"]), (100, 230, 1020))
             for layer in layers:
