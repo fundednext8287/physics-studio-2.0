@@ -1,0 +1,80 @@
+name: Physics Video First Render
+
+on:
+  push:
+    branches:
+      - "video-render/**"
+      - "quality/**"
+      - "visual/**"
+      - "integration/**"
+    paths:
+      - "scripts/first_physics_video.py"
+      - "scripts/character_studio.py"
+      - "scripts/apply_lip_sync_layers.py"
+      - "tests/test_first_physics_video.py"
+      - "tests/test_character_studio.py"
+      - "tests/test_apply_lip_sync_layers.py"
+      - ".github/workflows/physics-video-first-render.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: physics-video-first-render-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  render-first-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository and pinned renderer
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install TTS and drawing dependencies
+        run: |
+          python -m pip install --disable-pip-version-check edge-tts gTTS Pillow
+          python -m unittest tests.test_first_physics_video tests.test_character_studio tests.test_apply_lip_sync_layers -v
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos/package-lock.json
+      - name: Install renderer dependencies and system tools
+        working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
+        run: |
+          npm ci
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fontconfig fonts-dejavu-core
+          fc-cache -f
+          npm run doctor -- --style B1
+      - name: Build lesson, original character art and measured narration
+        run: python scripts/first_physics_video.py --output-dir "$RUNNER_TEMP/physics-first-video"
+      - name: Compile mouth animation into native renderer layers
+        run: |
+          python scripts/apply_lip_sync_layers.py \
+            --project "$RUNNER_TEMP/physics-first-video/project.json" \
+            --cues "$RUNNER_TEMP/physics-first-video/lip-sync-cues.json"
+      - name: Validate Stickman project
+        working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
+        run: node scripts/autopilot.mjs validate "$RUNNER_TEMP/physics-first-video/project.json"
+      - name: Render review candidate with animated mouth poses
+        working-directory: .agents/skills/directing-stickman-videos/upstream/skills/directing-stickman-videos
+        run: |
+          RENDER_SECONDS="$(cat "$RUNNER_TEMP/physics-first-video/measured-duration.txt")"
+          node scripts/autopilot.mjs preview "$RUNNER_TEMP/physics-first-video/project.json" --seconds "$RENDER_SECONDS"
+      - name: Upload MP4 and complete source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: physics-class9-newtons-first-law-first-render
+          path: |
+            ${{ runner.temp }}/physics-first-video/
+          if-no-files-found: error
+          retention-days: 14
