@@ -17,7 +17,7 @@ permissions:
 jobs:
   synfig-cli:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -27,20 +27,50 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install Synfig and FFmpeg
+      - name: Install Synfig, examples and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install --yes synfig ffmpeg
+          sudo apt-get install --yes synfig synfig-examples ffmpeg
 
       - name: Verify Synfig and FFmpeg command-line tools
         shell: bash
         run: |
           set -euo pipefail
           command -v synfig
-          synfig --version
+          set +e
+          synfig --version > "$RUNNER_TEMP/synfig-version.txt" 2>&1
+          synfig_status=$?
+          set -e
+          cat "$RUNNER_TEMP/synfig-version.txt"
+          # Synfig 1.5.3 prints its version but returns status 3 for --version.
+          if [ "$synfig_status" -ne 0 ] && [ "$synfig_status" -ne 3 ]; then
+            echo "Synfig version probe failed with status $synfig_status"
+            exit "$synfig_status"
+          fi
           command -v ffmpeg
-          ffmpeg -version > "$RUNNER_TEMP/ffmpeg-version.txt"
-          sed -n '1p' "$RUNNER_TEMP/ffmpeg-version.txt"
+          ffmpeg -version | head -n 1
 
-      - name: Run Synfig adapter tests
+      - name: Run Synfig adapter unit tests
         run: python -m unittest discover -s tests -p 'test_synfig_renderer.py' -v
+
+      - name: Render a real Synfig example project
+        shell: bash
+        run: |
+          set -euo pipefail
+          example="$(find /usr/share -type f -name '*.sif' -print -quit)"
+          if [ -z "$example" ]; then
+            echo "No installed Synfig .sif example was found."
+            exit 1
+          fi
+          echo "Rendering example: $example"
+          mkdir -p build/synfig-smoke
+          python -m scripts.synfig_renderer "$example" --output build/synfig-smoke/example.png --timeout 300
+          test -s build/synfig-smoke/example.png
+          file build/synfig-smoke/example.png
+
+      - name: Upload Synfig smoke render
+        uses: actions/upload-artifact@v4
+        with:
+          name: synfig-smoke-render
+          path: build/synfig-smoke/example.png
+          if-no-files-found: error
