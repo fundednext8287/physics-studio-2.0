@@ -32,11 +32,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes synfig ffmpeg
 
-      - name: Verify Synfig command-line renderer
+      - name: Verify Synfig and FFmpeg command-line tools
+        shell: bash
         run: |
+          set -euo pipefail
           command -v synfig
           synfig --version
-          ffmpeg -version | head -n 1
+          command -v ffmpeg
+          ffmpeg -version > "$RUNNER_TEMP/ffmpeg-version.txt"
+          sed -n '1p' "$RUNNER_TEMP/ffmpeg-version.txt"
 
       - name: Run Synfig adapter tests
         run: python -m unittest discover -s tests -p 'test_synfig_renderer.py' -v
